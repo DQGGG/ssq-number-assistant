@@ -25,7 +25,6 @@ jobs:
           import json
           import urllib.request
           import urllib.parse
-
           url = "https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
           params = {
               "gameNo": "85",
