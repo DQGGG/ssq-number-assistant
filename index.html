@@ -26,7 +26,7 @@ button{padding:12px;margin:6px 4px 6px 0;border:0;border-radius:7px;background:#
 <section class="card">
 <h3>一、自动更新与手动导入</h3>
 <p id="syncStatus">正在连接自动开奖数据……</p>
-<p class="small">自动数据优先使用官方数据，官方不可用时尝试第三方备用数据。也支持手动导入。</p>
+<p class="small">自动数据由GitHub定时更新，支持手动导入。</p>
 <textarea id="data" placeholder="每期一行：期号 6个红球 1个蓝球"></textarea>
 <br>
 <button id="imp">导入并保存</button>
@@ -42,7 +42,7 @@ button{padding:12px;margin:6px 4px 6px 0;border:0;border-radius:7px;background:#
 
 <section class="card">
 <h3>三、号码推荐</h3>
-<p class="small">按历史频率加权随机抽取，仅供娱乐，不能预测开奖结果，也不会提高中奖概率。</p>
+<p class="small">按历史红球频率加权随机抽取，蓝球随机生成。仅供娱乐，不能预测开奖结果，也不会提高中奖概率。</p>
 <button class="blue" id="make">生成5组参考号码</button>
 <div id="result"></div>
 </section>
@@ -55,6 +55,7 @@ button{padding:12px;margin:6px 4px 6px 0;border:0;border-radius:7px;background:#
 
 <script>
 "use strict";
+
 let records=[];
 const $=id=>document.getElementById(id);
 
@@ -62,11 +63,19 @@ function signature(x){
  return x.code||((x.r||[]).join(",")+"-"+x.b);
 }
 
+function validRecord(x){
+ return x&&Array.isArray(x.r)&&x.r.length===6&&
+ x.r.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=33)&&
+ new Set(x.r.map(Number)).size===6&&
+ Number.isInteger(Number(x.b))&&Number(x.b)>=1&&Number(x.b)<=16;
+}
+
 function mergeRecords(a,b){
  const map=new Map();
  [...a,...b].forEach(x=>{
-  if(x&&Array.isArray(x.r)&&x.r.length===6&&Number(x.b)>=1&&Number(x.b)<=16){
-   map.set(signature(x),x);
+  if(validRecord(x)){
+   const item={...x,r:x.r.map(Number),b:Number(x.b)};
+   map.set(signature(item),item);
   }
  });
  return [...map.values()].sort((x,y)=>
@@ -79,7 +88,8 @@ function parse(s){
  if(a.length===8)a.shift();
  if(a.length!==7)return null;
  let r=a.slice(0,6),b=a[6];
- if(b<1||b>16||r.some(n=>n<1||n>33)||new Set(r).size!==6)return null;
+ if(b<1||b>16||r.some(n=>n<1||n>33)||
+ new Set(r).size!==6)return null;
  if(r.some((n,i)=>i>0&&n<=r[i-1]))return null;
  return {r,b};
 }
@@ -91,54 +101,78 @@ function stats(){
   return;
  }
  let latest=records[0];
- $("overview").textContent="当前共 "+records.length+" 期记录。最近一期："+(latest.code||"手动导入数据")+(latest.date?"（"+latest.date+"）":"")+"；红球："+latest.r.join("、")+"；蓝球："+latest.b+"。";
+ $("overview").textContent="当前共 "+records.length+
+ " 期记录。最近一期："+(latest.code||"手动导入数据")+
+ (latest.date?"（"+latest.date+"）":"")+
+ "；红球："+latest.r.join("、")+"；蓝球："+latest.b+"。";
+
  let c=Array(34).fill(0);
  records.forEach(x=>x.r.forEach(n=>c[n]++));
- $("freq").innerHTML=c.slice(1).map((v,i)=>(i+1)+"号："+v+"次").join("　");
+ $("freq").innerHTML=c.slice(1).map((v,i)=>
+ (i+1)+"号："+v+"次").join("　");
 }
 
 function saveLocal(){
- try{localStorage.setItem("ssqRecords",JSON.stringify(records))}catch(e){}
+ try{
+  localStorage.setItem("ssqRecords",JSON.stringify(records));
+ }catch(e){}
 }
 
 async function refreshData(){
  $("syncStatus").textContent="正在从GitHub读取自动更新数据……";
+ $("refresh").disabled=true;
  try{
-  const response=await fetch("./data/draws.json?ts="+Date.now(),{cache:"no-store"});
+  const response=await fetch("./data/draws.json?ts="+Date.now(),{
+   cache:"no-store"
+  });
   if(!response.ok)throw new Error("HTTP "+response.status);
+
   const payload=await response.json();
-  if(!Array.isArray(payload.data)||!payload.data.length)throw new Error("数据文件为空或格式不正确");
+  if(!Array.isArray(payload.data)||!payload.data.length)
+   throw new Error("数据文件为空或格式不正确");
 
   const automatic=payload.data.map(x=>({
-   code:String(x.code),
+   code:String(x.code||""),
    date:String(x.date||""),
-   r:x.red.map(Number),
+   r:Array.isArray(x.red)?x.red.map(Number):[],
    b:Number(x.blue)
-  }));
+  })).filter(validRecord);
+
+  if(!automatic.length)throw new Error("没有找到有效开奖记录");
 
   records=mergeRecords(automatic,records);
   saveLocal();
 
-  $("syncStatus").textContent="自动数据已更新｜来源："+(payload.source||"GitHub自动数据")+"｜共"+automatic.length+"期｜更新时间："+(payload.updatedAt||"未知");
+  $("syncStatus").textContent=
+   "自动数据已更新｜来源："+(payload.source||"GitHub自动数据")+
+   "｜共"+automatic.length+"期｜更新时间："+(payload.updatedAt||"未知");
+
   $("msg").textContent="自动数据读取成功，已合并本机记录";
   stats();
  }catch(error){
-  $("syncStatus").textContent="自动数据暂时无法读取："+error.message+"。可以稍后刷新，或手动导入。";
+  $("syncStatus").textContent="自动数据读取失败："+error.message+
+   "。可以稍后刷新，或手动导入。";
   $("msg").textContent="当前使用本机保存的数据（如有）";
   stats();
+ }finally{
+  $("refresh").disabled=false;
  }
 }
 
 function importData(){
- let lines=$("data").value.split(/\r?\n/).filter(x=>x.trim()),good=[];
- lines.forEach(x=>{let v=parse(x);if(v)good.push(v)});
+ let lines=$("data").value.split(/\r?\n/).filter(x=>x.trim());
+ let good=[];
+ lines.forEach(x=>{
+  let v=parse(x);
+  if(v)good.push(v);
+ });
  if(!good.length){
   $("msg").textContent="导入失败，请检查号码格式";
   return;
  }
  records=mergeRecords(records,good);
  saveLocal();
- $("msg").textContent="成功导入 "+good.length+" 条记录，已与现有数据合并";
+ $("msg").textContent="成功导入 "+good.length+" 条记录，已保存";
  stats();
 }
 
@@ -147,24 +181,13 @@ function generate(){
   alert("请先等待自动数据加载，或手动导入历史开奖数据！");
   return;
  }
- let recent=records.slice(0,50),c=Array(34).fill(0);
+ let recent=records.slice(0,50);
+ let c=Array(34).fill(0);
  recent.forEach(x=>x.r.forEach(n=>c[n]++));
  let html="";
- for(let g=1;g<=5;g++){
-  let pool=Array.from({length:33},(_,i)=>i+1),chosen=[];
-  while(chosen.length<6){
-   let total=pool.reduce((s,n)=>s+c[n]+1,0),v=Math.random()*total;
-   let k=pool.findIndex(n=>(v-=c[n]+1)<0);
-   chosen.push(pool.splice(k<0?0:k,1)[0]);
-  }
-  chosen.sort((a,b)=>a-b);
-  let blue=1+Math.floor(Math.random()*16);
-  html+="<p>第"+g+"组<br>";
-  chosen.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
-  html+='<span class="ball bb">'+String(blue).padStart(2,"0")+"</span></p>";
- }
- $("result").innerHTML=html;
-}
 
-$("imp").addEventListener("click",importData);
-$("make").addEventLi
+ for(let g=1;g<=5;g++){
+  let pool=Array.from({length:33},(_,i)=>i+1);
+  let chosen=[];
+  while(chosen.length<6){
+   let total=pool.reduce((s,
