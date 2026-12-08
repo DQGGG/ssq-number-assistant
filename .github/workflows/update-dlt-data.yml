@@ -18,32 +18,124 @@ jobs:
       - name: 设置Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.11"
 
       - name: 获取大乐透开奖数据
-        run: |         
+        run: |
           python - <<'PY'
           import json
+          import re
           import urllib.request
-          import urllib.parse
-          url = "https://webapi.sporttery.cn/gateway/lottery/getHistoryPageListV1.qry"
-          params = {
-              "gameNo": "85",
-              "provinceId": "0",
-              "pageSize": "5",
-              "isVerify": "1",
-              "pageNo": "1"
-          }
+          from datetime import datetime, timezone
 
-          url += "?" + urllib.parse.urlencode(params)
-          req = urllib.request.Request(
-              url,
-              headers={"User-Agent": "Mozilla/5.0"}
+          def get_json(url):
+              req = urllib.request.Request(
+                  url,
+                  headers={"User-Agent": "Mozilla/5.0"}
+              )
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+          def valid_record(issue, date, numbers):
+              if len(numbers) != 7:
+                  return None
+              front, back = numbers[:5], numbers[5:]
+              if len(set(front)) != 5 or len(set(back)) != 2:
+                  return None
+              if not all(1 <= n <= 35 for n in front):
+                  return None
+              if not all(1 <= n <= 12 for n in back):
+                  return None
+              return {
+                  "code": str(issue),
+                  "date": str(date),
+                  "red": front,
+                  "blue": back
+              }
+          records = []
+          source = ""
+
+          try:
+              url = (
+                  "https://webapi.sporttery.cn/gateway/lottery/"
+                  "getHistoryPageListV1.qry?gameNo=85&provinceId=0"
+                  "&pageSize=100&pageNo=1&isVerify=1"
+              )
+              payload = get_json(url)
+              items = payload.get("value", {}).get("list", [])
+
+              for item in items:
+                  issue = str(item.get("lotteryDrawNum", ""))
+                  if len(issue) == 7:
+                      issue = issue[:2] + issue[-3:]
+                  result = item.get("lotteryDrawResult", "")
+                  nums = [int(x) for x in re.findall(r"\d+", str(result))]
+                  record = valid_record(
+                      issue, item.get("lotteryDrawTime", ""), nums
+                  )
+                  if record:
+                      records.append(record)
+
+              if not records:
+                  raise RuntimeError("官方接口没有有效数据")
+              source = "中国体育彩票官方接口"
+
+          except Exception as exc:
+              print("官方接口失败，切换备用数据源：", repr(exc))
+              backup_url = (
+                  "https://raw.githubusercontent.com/yangxb919/"
+                  "lottery-data/main/data/dlt.json"
+              )
+              backup = get_json(backup_url)
+
+              for item in backup:
+                  nums = [
+                      int(x) for x in
+                      (item.get("front", []) + item.get("back", []))
+                  ]
+                  record = valid_record(
+                      item.get("issue", ""),
+                      item.get("date", ""),
+                      nums
+                  )
+                  if record:
+                      records.append(record)
+
+              source = "500彩票网备用数据源"
+          if not records:
+              raise RuntimeError("没有取得有效的大乐透开奖数据")
+
+          unique = {item["code"]: item for item in records}
+          records = sorted(
+              unique.values(),
+              key=lambda x: x["code"],
+              reverse=True
           )
 
-          with urllib.request.urlopen(req, timeout=30) as r:
-              data = json.loads(r.read().decode("utf-8"))
+          output = {
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "source": source,
+              "count": len(records),
+              "latestIssue": records[0]["code"],
+              "data": records
+          }
 
-          print("接口连接成功")
-          print(json.dumps(data, ensure_ascii=False, indent=2)[:6000])
+          import os
+          os.makedirs("data", exist_ok=True)
+          with open("data/dlt-draws.json", "w", encoding="utf-8") as f:
+              json.dump(output, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+
+          print("大乐透数据更新成功")
+          print("数据来源：", source)
+          print("记录数量：", len(records))
+          print("最新期号：", records[0]["code"])
           PY
+
+      - name: 提交更新的数据
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/dlt-draws.json
+          git diff --cached --quiet || git commit -m "自动更新大乐透开奖数据"
+          git push
