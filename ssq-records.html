@@ -1,0 +1,102 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双色球购买记录</title>
+<style>
+body{font:15px Arial;background:#f3f5f9;padding:12px;color:#222}
+main{max-width:620px;margin:auto}
+section{background:white;padding:14px;margin:12px 0;border-radius:12px}
+button{background:#c62828;color:white;border:0;padding:10px;margin:4px;border-radius:7px}
+input,textarea{padding:8px;max-width:100%;box-sizing:border-box}
+textarea{width:100%;height:75px}
+.ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:7px;margin:2px}
+.blue{background:#1976d2}.item{border-bottom:1px solid #ddd;padding:10px 0}
+</style>
+<main>
+<h2 style="text-align:center;color:#c62828">双色球购买记录</h2>
+<section>
+<b>手动添加购买号码</b>
+<textarea id="manual" placeholder="每行一注：期号 6个红球 1个蓝球&#10;例如：2026120 01 05 09 16 22 30 08"></textarea>
+<button onclick="add()">保存购买号码</button>
+</section>
+<section>
+<b>购买记录与开奖核对</b>
+<p id="status">正在读取开奖数据……</p>
+<div id="records"></div>
+</section>
+<section>
+<b>累计统计</b>
+<p id="total"></p>
+<button onclick="location.href='./'">返回双色球主页</button>
+</section>
+</main>
+<script>
+let data=[],tickets=[];
+const $=id=>document.getElementById(id);
+if(!localStorage.getItem("ssqRecords12Init")){
+ localStorage.removeItem("ssqTickets");
+ localStorage.setItem("ssqRecords12Init","1");
+}
+try{tickets=JSON.parse(localStorage.getItem("ssqTickets")||"[]")}catch(e){tickets=[]}
+if(!Array.isArray(tickets))tickets=[];
+function save(){localStorage.setItem("ssqTickets",JSON.stringify(tickets))}
+function prize(t,d){
+ let n=t.r.filter(x=>d.r.includes(x)).length,b=t.b===d.b;
+ if(n===6&&b)return 1;
+ if(n===6)return 2;
+ if(n===5&&b)return 3;
+ if(n===5||n===4&&b)return 4;
+ if(n===4||n===3&&b)return 5;
+ if(b)return 6;
+ return 0;
+}
+function reward(n){return ({3:3000,4:200,5:10,6:5})[n]||0}
+function render(){
+ let html="",spent=0,won=0;
+ tickets.forEach((t,i)=>{
+ let d=data.find(x=>String(x.code)===String(t.issue));
+ let n=d?prize(t,d):null,a=n?reward(n):0;
+ if(t.bought){spent+=Number(t.cost)||0;won+=a}
+ html+='<div class="item"><b>'+t.issue+'期</b><p>';
+ t.r.forEach(x=>html+='<span class="ball">'+String(x).padStart(2,"0")+'</span>');
+ html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'</span></p>';
+ html+='<label><input type="checkbox" '+(t.bought?'checked':'')+' onchange="toggle('+i+',this.checked)"> 已购买</label> ';
+ html+='金额：<input type="number" min="0" value="'+(t.cost||2)+'" style="width:65px" onchange="cost('+i+',this.value)">元 ';
+ html+='<button onclick="del('+i+')">删除</button>';
+ if(d)html+='<p>开奖：'+d.r.join("、")+' + '+d.b+'｜红球命中'+t.r.filter(x=>d.r.includes(x)).length+'个，蓝球'+(t.b===d.b?'命中':'未中')+'</p><b>'+(n?'中'+n+'等奖':'未中奖')+'｜奖金：'+(n===1||n===2?'请查官方公告':a+'元')+'</b>';
+ else html+='<p>等待对应期号开奖</p>';
+ html+='</div>';
+ });
+ $("records").innerHTML=html||"暂无购买记录";
+ $("total").textContent="已购买金额："+spent+"元｜已确认固定奖金："+won+"元";
+}
+function toggle(i,v){tickets[i].bought=v;save();render()}
+function cost(i,v){tickets[i].cost=Math.max(0,Number(v)||0);save();render()}
+function del(i){if(confirm("确定删除这组号码吗？")){tickets.splice(i,1);save();render()}}
+function add(){
+ let lines=$("manual").value.trim().split(/\n/),count=0;
+ lines.forEach(line=>{
+ let n=(line.match(/\d+/g)||[]).map(Number);
+ if(n.length!==8)return;
+ let code=String(n[0]),r=n.slice(1,7),b=n[7];
+ if(!/^\d{7}$/.test(code)||r.some(x=>x<1||x>33)||new Set(r).size!==6||b<1||b>16)return;
+ tickets.unshift({issue:code,r,b,bought:true,cost:2,created:Date.now()});count++;
+ });
+ if(!count){alert("没有有效号码，请检查格式");return}
+ save();render();$("manual").value="";alert("成功添加"+count+"注");
+}
+async function load(){
+ try{
+ let q=await fetch("./data/draws.json?t="+Date.now());
+ if(!q.ok)throw Error("网络错误");
+ let p=await q.json();
+ data=p.data.map(x=>({code:String(x.code),r:x.red.map(Number),b:Number(x.blue)}));
+ $("status").textContent="开奖数据已更新，共"+data.length+"期";
+ }catch(e){$("status").textContent="开奖数据读取失败："+e.message}
+ render();
+}
+render();load();
+</script>
+</html>
