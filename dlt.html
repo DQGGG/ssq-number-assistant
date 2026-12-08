@@ -38,8 +38,6 @@ textarea{width:100%;height:65px}
 <p>目标期号：<input id="issue" placeholder="填写期号"></p>
 <button onclick="make()">生成并保存5组</button>
 </section>
-<section>
-<b>手动录入自己购买的彩票</b>
 <textarea id="manualTicket" placeholder="每行一注：期号 5个前区号码 2个后区号码"></textarea>
 <button onclick="addManualTicket()">保存购买号码</button>
 <b>最新5组号码</b>
@@ -49,6 +47,9 @@ textarea{width:100%;height:65px}
 <section>
 <b>购买金额统计</b><p id="total"></p>
 </section>
+ <section>
+<button onclick="location.href='dlt-records.html'">购买记录</button>
+ </section>
 <p><a href="./">返回双色球助手</a></p>
 </main>
 <script>
