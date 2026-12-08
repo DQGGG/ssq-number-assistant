@@ -28,7 +28,10 @@ small{color:#555}.item{border-bottom:1px solid #ddd;padding:9px 0}
 <p id="out"></p>
 </section>
 <section>
-<b>购买记录与开奖核对</b>
+<b>购买记录与开奖核对</b> 
+<p><b>手动录入自己购买的彩票</b></p>
+<textarea id="manualTicket" placeholder="每行一注：期号 6个红球 1个蓝球&#10;例如：2026120 01 05 09 16 22 30 08"></textarea>
+<button onclick="addManualTicket()">保存购买号码</button>
 <p>勾选已购买的号码，再填写实际购买金额。默认每注2元。</p>
 <p id="records"></p>
 <p><a href="./history.html">查看历史生成记录</a></p>
@@ -129,6 +132,7 @@ tickets.slice(0,5).forEach((t,i)=>{
  let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
  if(level===1||level===2)amount=0;
  html+='<div class="item"><b>'+t.issue+'期｜'+t.created+'</b><p>';
+ html+='<button onclick="removeTicket('+i+')">删除这组</button>';
  t.r.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+'</span>');
  html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'</span></p>';
  html+='<label><input type="checkbox" '+(t.bought?'checked':'')+' onchange="toggle('+i+',this.checked)"> 已购买</label> ';
@@ -142,7 +146,42 @@ tickets.slice(0,5).forEach((t,i)=>{
  $("total").textContent="已购买金额："+spent+"元｜已确认固定奖金："+won+"元。一等奖、二等奖金额需按官方公告补录。";
 }
 function toggle(i,v){tickets[i].bought=v;persist();render()}
+ function removeTicket(i){
+ if(!confirm("确定删除这组号码吗？"))return;
+ tickets.splice(i,1);
+ persist();
+ render();
+ }
 function cost(i,v){tickets[i].cost=Math.max(0,Number(v)||0);persist();render()}
+ 
+function addManualTicket(){
+ let lines=$("manualTicket").value.trim().split(/\n/);
+ let added=0;
+ for(let line of lines){
+  let n=(line.match(/\d+/g)||[]).map(Number);
+  if(n.length!==8)continue;
+  let code=String(n[0]);
+  let r=n.slice(1,7),b=n[7];
+  if(!/^\d{7}$/.test(code))continue;
+  if(r.some(v=>v<1||v>33)||new Set(r).size!==6)continue;
+  if(b<1||b>16)continue;
+  tickets.unshift({
+   id:Date.now()+added,
+   issue:code,r,b,bought:true,cost:2,
+   created:new Date().toLocaleString()
+  });
+  added++;
+ }
+ if(!added){
+  alert("没有有效号码，请检查期号、6个红球和1个蓝球");
+  return;
+ }
+ persist();
+ render();
+ $("manualTicket").value="";
+ alert("成功保存 "+added+" 注购买号码");
+}
+
 loadTickets();load();
 </script>
 </html>
