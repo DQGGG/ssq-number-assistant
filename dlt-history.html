@@ -19,6 +19,14 @@ h2{text-align:center;color:#1976d2}
 <p><a href="./dlt.html">返回大乐透助手</a></p>
 </section>
 <section>
+<section>
+<b>历史开奖查询</b>
+<p><input id="drawSearch" placeholder="输入期号，例如2026120"></p>
+<button onclick="searchDraws()">查询</button>
+<button onclick="searchDraws(true)">显示全部开奖</button>
+<p id="drawSummary"></p>
+<div id="drawRecords"></div>
+</section>
 <div id="records"></div>
 </section>
 </main>
@@ -27,12 +35,21 @@ const $=x=>document.getElementById(x);
 let tickets=[],draws=[];
 function balls(a,blue){
 return a.map(n=>'<span class="ball '+(blue?'blue':'')+'">'+String(n).padStart(2,"0")+'</span>').join("");
+}function searchDraws(all){
+ let q=$("drawSearch").value.trim();
+ let a=all?draws:draws.filter(x=>String(x.code).includes(q));
+ $("drawSummary").textContent="找到 "+a.length+" 期开奖数据";
+ $("drawRecords").innerHTML=a.map(x=>
+ '<div class="item"><b>'+x.code+'期</b><p>'+
+ balls(x.r,false)+balls(x.b,true)+
+ '</p></div>'
+ ).join("")||"没有找到对应期号";
 }function show(){
 let html="",total=0,bought=0;
 tickets.forEach(t=>{
 if(t.bought){bought++;total+=Number(t.cost)||0}
 });
-$("summary").textContent="累计生成："+tickets.length+"组｜已购买："+bought+"组｜购买金额："+total+"元";
+$("summary").textContent="历史开奖："+draws.length+"期｜累计生成："+tickets.length+"组｜已购买："+bought+"组｜购买金额："+total+"元";
 tickets.forEach(t=>{
 html+='<div class="item"><b>'+ (t.issue||"未填期号")+'期｜'+(t.created||"")+'</b><p>';
 html+=balls(t.r||[],false)+balls(t.b||[],true);
