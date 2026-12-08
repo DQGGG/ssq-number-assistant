@@ -196,9 +196,9 @@ jobs:
                   web.loadUrl(home);
               }
 
-private void checkUpdate() {
-    new Thread(() -> {
-        try {
+          private void checkUpdate() {
+              new Thread(() -> {
+                  try {
             URL url = new URL("https://api.github.com/repos/DQGGG/ssq-number-assistant/releases/latest");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(10000);
@@ -244,17 +244,17 @@ private void checkUpdate() {
                     Toast.makeText(this, "当前已是最新版本：" + current, Toast.LENGTH_LONG).show();
                 }
             });
-        } catch (Exception e) {
+                  } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this, "检查更新失败，请检查网络或版本信息", Toast.LENGTH_LONG).show());
-        }
-    }).start();
-}
+                  }
+              }).start();
+          }
 
-              public void onBackPressed() {
-                  if (web != null && web.canGoBack()) web.goBack();
-                  else super.onBackPressed();
-                      }
-              }
+               public void onBackPressed() {
+                            if (web != null && web.canGoBack()) web.goBack();
+                            else super.onBackPressed();
+                                }
+                        }
           EOF
       - name: Prepare signing key
         env:
