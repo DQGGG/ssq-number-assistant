@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大乐透历史记录</title>
+<style>
+body{font:15px Arial;background:#f3f5f9;padding:12px;color:#222}
+main{max-width:620px;margin:auto}
+section{background:white;padding:14px;margin:12px 0;border-radius:12px}
+h2{text-align:center;color:#1976d2}
+.item{padding:10px 0;border-bottom:1px solid #ddd}
+.ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:7px;margin:2px}
+.blue{background:#1976d2}
+</style>
+<main>
+<h2>大乐透历史记录</h2>
+<section>
+<p id="summary">正在读取记录……</p>
+<p><a href="./dlt.html">返回大乐透助手</a></p>
+</section>
+<section>
+<div id="records"></div>
+</section>
+</main>
+<script>
+const $=x=>document.getElementById(x);
+let tickets=[],draws=[];
+function balls(a,blue){
+return a.map(n=>'<span class="ball '+(blue?'blue':'')+'">'+String(n).padStart(2,"0")+'</span>').join("");
+}function show(){
+let html="",total=0,bought=0;
+tickets.forEach(t=>{
+if(t.bought){bought++;total+=Number(t.cost)||0}
+});
+$("summary").textContent="累计生成："+tickets.length+"组｜已购买："+bought+"组｜购买金额："+total+"元";
+tickets.forEach(t=>{
+html+='<div class="item"><b>'+ (t.issue||"未填期号")+'期｜'+(t.created||"")+'</b><p>';
+html+=balls(t.r||[],false)+balls(t.b||[],true);
+html+='</p><p>购买状态：'+(t.bought?"已购买":"未购买")+'｜金额：'+(t.cost||0)+'元</p>';
+let d=draws.find(x=>String(x.code)===String(t.issue));
+if(d){
+let r=(t.r||[]).filter(n=>d.r.includes(n)).length;
+let b=(t.b||[]).filter(n=>d.b.includes(n)).length;
+html+='<p>开奖命中：前区'+r+'个，后区'+b+'个</p>';
+}
+html+='</div>';
+});
+$("records").innerHTML=html||"暂无历史记录";
+}
+try{tickets=JSON.parse(localStorage.getItem("dltTickets")||"[]")}catch(e){}
+try{draws=JSON.parse(localStorage.getItem("dltData")||"[]")}catch(e){}
+show();
+</script>
+</html>
