@@ -1,0 +1,44 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双色球历史生成记录</title>
+<style>
+body{font:15px Arial;background:#f3f5f9;padding:12px;color:#222}
+main{max-width:620px;margin:auto}
+section{background:white;padding:14px;margin:12px 0;border-radius:12px}
+h2{color:#c62828;text-align:center}
+.item{border-bottom:1px solid #ddd;padding:10px 0}
+.ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:7px;margin:2px}
+.blue{background:#1976d2}
+</style>
+<main>
+<h2>双色球历史生成记录</h2>
+<section>
+<b>历史号码</b>
+<p id="status">正在读取记录……</p>
+<div id="records"></div>
+</section>
+<p><a href="./">返回双色球助手</a></p>
+</main>
+<script>
+let tickets=[],data=[];
+try{tickets=JSON.parse(localStorage.getItem("ssqTickets")||"[]")}catch(e){}
+try{data=JSON.parse(localStorage.getItem("ssqData")||"[]")}catch(e){}
+let html="";
+tickets.slice(5).forEach(t=>{
+ let d=data.find(x=>x.code===t.issue);
+ let n=d?t.r.filter(v=>d.r.includes(v)).length:0;
+ let b=d&&t.b===d.b;
+ html+='<div class="item"><b>'+(t.issue||"未填写期号")+'期｜'+(t.created||"")+'</b><p>';
+ t.r.forEach(v=>html+='<span class="ball">'+String(v).padStart(2,"0")+'</span>');
+ html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'</span></p>';
+ html+='<p>'+(t.bought?"已购买":"未购买")+'｜金额：'+(t.cost||2)+'元</p>';
+ html+=d?'<p>开奖命中红球：'+n+'个｜蓝球：'+(b?"命中":"未中")+'</p>':'<p>等待对应期号开奖</p>';
+ html+='</div>';
+});
+document.getElementById("records").innerHTML=html||"暂无历史记录";
+document.getElementById("status").textContent="共 "+Math.max(0,tickets.length-5)+" 组历史号码";
+</script>
+</html>
