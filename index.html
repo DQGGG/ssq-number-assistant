@@ -128,7 +128,6 @@ tickets.slice(0,5).forEach((t,i)=>{
  let draw=data.find(x=>x.code===t.issue);
  let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
  if(level===1||level===2)amount=0;
- if(t.bought){spent+=Number(t.cost)||0;won+=amount}
  html+='<div class="item"><b>'+t.issue+'期｜'+t.created+'</b><p>';
  t.r.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+'</span>');
  html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'</span></p>';
