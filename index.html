@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双色球智能分析助手</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#f3f5f9;color:#222;font-family:Arial,"Microsoft YaHei",sans-serif}
+.container{max-width:650px;margin:auto}
+h1{text-align:center;color:#c62828;font-size:24px}
+.subtitle{text-align:center;color:#777;font-size:13px}
+.card{background:white;border-radius:13px;padding:16px;margin:14px 0;box-shadow:0 2px 9px #0000000d}
+h2{font-size:17px;margin:0 0 13px}
+textarea{width:100%;min-height:115px;border:1px solid #ddd;border-radius:8px;padding:12px;font-size:14px;line-height:1.6}
+button{border:0;border-radius:8px;padding:12px 15px;background:#c62828;color:white;font-size:15px;margin:6px 4px 0 0}
+button.secondary{background:#555}
+button.blue{background:#1976d2}
+.small{font-size:12px;color:#888;line-height:1.7}
+.result{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+.ball{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:white;font-weight:bold;background:#e53935}
+.blueball{background:#1976d2}
+.stats{font-size:14px;line-height:2}
+.line{border-bottom:1px solid #eee;padding:10px 0}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>双色球智能分析助手</h1>
+<p class="subtitle">历史数据统计 · 综合分析 · 五组号码参考</p>
+
+<div class="card">
+<h2>一、导入历史开奖数据</h2>
+<p class="small">每行一期，格式：2026120 01 05 08 12 23 31 09<br>前7个数字依次为期号、6个红球、1个蓝球。也支持不带期号的7个号码。</p>
+<textarea id="data" placeholder="粘贴历史开奖数据，每期一行"></textarea>
+<button onclick="importData()">导入并保存</button>
+<button class="secondary" onclick="clearData()">清空数据</button>
+<p id="importMsg" class="small">尚未导入数据</p>
+</div>
+
+<div class="card">
+<h2>二、历史数据概况</h2>
+<div id="overview" class="stats">请先导入开奖记录。</div>
+</div>
+
+<div class="card">
+<h2>三、综合分析与号码推荐</h2>
+<p class="small">综合参考热号、遗漏、上期重号、连号和区间分布。历史统计不代表未来中奖概率。</p>
+<button class="blue" onclick="recommend()">生成5组参考号码</button>
+<div id="results"></div>
+</div>
+
+<div class="card">
+<h2>四、红球出现频率</h2>
+<div id="frequency" class="stats">导入数据后显示统计。</div>
+</div>
+
+<p class="small" style="text-align:center">仅供学习与娱乐参考 · 彩票开奖结果具有随机性</p>
+</div>
+
+<script>
+let records=[];
+
+function parseLine(line){
+  let a=line.trim().match(/\d+/g);
+  if(!a)return null;
+  if(a.length===8)a=a.slice(1);
+  if(a.length!==7)return null;
+  let n=a.map(Number);
+  let red=n.slice(0,6),blue=n[6];
+  if(red.some(x=>x<1||x>33)||blue<1||blue>16)return null;
+  if(new Set(red).size!==6)return null;
+  if(red.some((x,i)=>i>0&&x<=red[i-1]))return null;
+  return {red,blue};
+}
+
+function importData(){
+ let lines=document.getElementById('data').value.split(/\n/).filter(x=>x.trim());
+ let good=[],bad=0;
+ lines.forEach(line=>{
+   let r=parseLine(line);
+   if(r)good.push(r);else bad++;
+ });
+ if(!good.length){
+   document.getElementById('importMsg').textContent='导入失败：没有找到格式正确的开奖数据。';
+   return;
+ }
+ records=good;
+ try{localStorage.setItem('ssqRecords',JSON.stringify(records));}catch(e){}
+ document.getElementById('importMsg').textContent=
+ '成功导入 '+good.length+' 期；格式错误 '+bad+' 行。数据已尝试保存在本机。';
+ updateStats();
+}
+
+function clearData(){
+ if(!confirm('确定清空当前开奖记录吗？'))return;
+ records=[];
+ try{localStorage.removeItem('ssqRecords');}catch(e){}
+ document.getElementById('data').value='';
+ document.getElementById('importMsg').textContent='开奖记录已清空。';
+ updateStats();
+}
+
+function updateStats(){
+ if(!records.length){
+ document.getElementById('overview').textContent='请先导入开奖记录。';
+ document.getElementById('frequency').textContent='暂无数据。';
+ return;
+ }
+ document.getElementById('overview').innerHTML=
+ '已导入 <b>'+records.length+'</b> 期开奖记录<br>最近一期红球：'+records[0].red.join('、')+
+ '<br>最近一期蓝球：'+records[0].blue;
+ let count=Array(34).fill(0);
+ records.forEach(r=>r.red.forEach(n=>count[n]++));
+ let html='';
+ for(let i=1;i<=33;i++){
+ html+=String(i).padStart(2,'0')+'号：'+count[i]+'次　';
+ if(i%3===0)html+='<br>';
+ }
+ document.getElementById('frequency').innerHTML=html;
+}
+
+function recommend(){
+ if(!records.length){alert('请先导入历史开奖数据！');return;}
+ let recent=records.slice(0,Math.min(50,records.length));
+ let count=Array(34).fill(0);
+ recent.forEach(r=>r.red.forEach(n=>count[n]++));
+ let last=records[0].red;
+ let scores=[];
+ for(let n=1;n<=33;n++){
+   let miss=recent.findIndex(r=>r.red.includes(n));
+   let omission=miss<0?recent.length:miss;
+   scores[n]=count[n]*2+Math.min(omission,12)*0.25+(last.includes(n)?1.5:0);
+ }
+ let out='';
+ for(let g=0;g<5;g++){
+   let pool=Array.from({length:33},(_,i)=>i+1);
+   let chosen=[];
+   while(chosen.length<6){
+     let total=pool.reduce((s,n)=>s+Math.max(.2,scores[n]),0);
+     let pick=Math.random()*total;
+     let index=pool.findIndex(n=>(pick-=Math.max(.2,scores[n]))<0);
+     if(index<0)index=0;
+     chosen.push(pool.splice(index,1)[0]);
+   }
+   chosen.sort((a,b)=>a-b);
+   let blue=Math.floor(Math.random()*16)+1;
+   out+='<div class="line"><b>第'+(g+1)+'组</b><div class="result">';
+   chosen.forEach(n=>out+='<span cl
