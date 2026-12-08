@@ -140,28 +140,28 @@ jobs:
                   s.setDomStorageEnabled(true);
                   s.setDatabaseEnabled(true);
                   s.setCacheMode(WebSettings.LOAD_DEFAULT);
-web.setWebViewClient(new WebViewClient() {
-    @Override
-    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        Uri u = request.getUrl();
-        if ("dqggg.github.io".equalsIgnoreCase(u.getHost())) return false;
-        startActivity(new Intent(Intent.ACTION_VIEW,u));
-        return true;
-    }
-});
-web.setWebChromeClient(new WebChromeClient());
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri u = request.getUrl();
+                          if ("dqggg.github.io".equalsIgnoreCase(u.getHost())) return false;
+                          startActivity(new Intent(Intent.ACTION_VIEW,u));
+                          return true;
+                      }
+                  });
+                  web.setWebChromeClient(new WebChromeClient());
 
-root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
-root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-setContentView(root);
-web.loadUrl(home);
-}
-@Override
-public void onBackPressed() {
-    if (web != null && web.canGoBack()) web.goBack();
-    else super.onBackPressed();
-}
-}
+                  root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+                  root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+                  setContentView(root);
+                  web.loadUrl(home);
+              }
+              @Override
+              public void onBackPressed() {
+                  if (web != null && web.canGoBack()) web.goBack();
+                  else super.onBackPressed();
+              }
+          }
           EOF
       - name: Build APK
         run: gradle --no-daemon assembleDebug
