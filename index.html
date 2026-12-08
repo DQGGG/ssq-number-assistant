@@ -1,135 +1,108 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>双色球智能分析助手</title>
+<title>双色球综合助手</title>
 <style>
-body{font-family:Arial;background:#f3f5f9;padding:15px;color:#222}
+body{font:15px Arial;background:#f3f5f9;padding:12px;color:#222}
 main{max-width:600px;margin:auto}
-.card{background:white;padding:16px;margin:14px 0;border-radius:12px}
-h1{text-align:center;color:#c62828}
-textarea{width:100%;height:130px;box-sizing:border-box}
-button{padding:12px;margin:5px;border:0;border-radius:7px;background:#c62828;color:white}
+section{background:white;padding:14px;margin:12px 0;border-radius:12px}
+h2{color:#c62828;text-align:center}
+button{background:#c62828;color:white;border:0;padding:11px;margin:4px;border-radius:7px}
+textarea{width:100%;height:90px;box-sizing:border-box}
+.ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:8px;margin:3px}
 .blue{background:#1976d2}
-.ball{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#e53935;color:white;align-items:center;justify-content:center;margin:3px}
-.bb{background:#1976d2}
 </style>
-</head>
-<body>
 <main>
-<h1>双色球智能分析助手</h1>
-<section class="card">
-<h3>一、自动更新与手动导入</h3>
-<p id="status">正在连接自动开奖数据……</p>
-<textarea id="input" placeholder="每期一行：期号 6个红球 1个蓝球"></textarea>
-<br>
-<button onclick="importData()">导入并保存</button>
-<button class="blue" onclick="loadData()">立即刷新开奖数据</button>
-<p id="msg"></p>
+<h2>双色球综合分析助手</h2>
+<section>
+<b>自动数据</b><p id="status">正在读取……</p>
+<textarea id="input" placeholder="手动导入：期号 6个红球 1个蓝球，每期一行"></textarea>
+<button onclick="imp()">导入数据</button>
+<button onclick="load()">立即刷新</button>
 </section>
-<section class="card">
-<h3>二、历史数据概况</h3>
-<p id="overview">正在读取</p>
+<section>
+<b>历史数据</b><p id="info">等待数据</p>
+<b>近50期红球分析</b><p id="stats"></p>
+<b>遗漏期数</b><p id="miss"></p>
+<b>最近一期重号</b><p id="repeat"></p>
+<b>最近一期连号</b><p id="chain"></p>
 </section>
-<section class="card">
-<h3>三、生成5组参考号码</h3>
-<p>号码仅供娱乐，不能预测开奖结果或提高中奖概率。</p>
-<button class="blue" onclick="generate()">生成5组号码</button>
-<div id="result"></div>
-</section>
-<section class="card">
-<h3>四、红球出现频率</h3>
-<p id="freq"></p>
+<section>
+<b>综合评分推荐</b>
+<p>结合热度、遗漏、重号和连号生成，仅供娱乐。</p>
+<button onclick="make()">生成5组号码</button>
+<div id="out"></div>
 </section>
 </main>
 <script>
-let records=[];
-function show(){
- document.getElementById("overview").textContent=
- "共"+records.length+"期记录"+
- (records.length?"，最近一期："+records[0].code+
- "，红球："+records[0].r.join("、")+
- "，蓝球："+records[0].b:"");
- let c=Array(34).fill(0);
- records.forEach(x=>x.r.forEach(n=>c[n]++));
- document.getElementById("freq").textContent=
- c.slice(1).map((v,i)=>(i+1)+"号："+v+"次").join("；");
-}
-function valid(x){
- return x&&Array.isArray(x.r)&&x.r.length===6&&
- x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&
- new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16;
-}
-function merge(a){
+let data=[];
+const $=id=>document.getElementById(id);
+function ok(x){return x.r&&x.r.length===6&&x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16}
+function save(a){
  let m=new Map();
- a.forEach(x=>{if(valid(x))m.set(x.code||x.r.join("-")+x.b,x)});
- records=[...m.values()].sort((a,b)=>String(b.code).localeCompare(String(a.code)));
- try{localStorage.setItem("ssqRecords",JSON.stringify(records))}catch(e){}
+ a.forEach(x=>{if(ok(x))m.set(x.code||x.r.join("-")+x.b,x)});
+ data=[...m.values()].sort((a,b)=>b.code.localeCompare(a.code));
+ try{localStorage.setItem("ssq",JSON.stringify(data))}catch(e){}
  show();
 }
-async function loadData(){
- let s=document.getElementById("status");
- s.textContent="正在读取GitHub开奖数据……";
+function show(){
+ let recent=data.slice(0,50),cnt=Array(34).fill(0),miss=Array(34).fill(50);
+ recent.forEach((x,i)=>x.r.forEach(n=>{cnt[n]++;if(miss[n]===50)miss[n]=i}));
+ let rank=Array.from({length:33},(_,i)=>i+1);
+ $("info").textContent="共"+data.length+"期，最近："+(data[0]?.code||"无");
+ $("stats").textContent="热号："+rank.slice().sort((a,b)=>cnt[b]-cnt[a]).slice(0,8).join("、")+"；冷号："+rank.slice().sort((a,b)=>cnt[a]-cnt[b]).slice(0,8).join("、");
+ $("miss").textContent=rank.map(n=>n+":"+miss[n]).join("  ");
+ let prev=data[1]?.r||[],last=data[0]?.r||[];
+ $("repeat").textContent=last.filter(n=>prev.includes(n)).join("、")||"无";
+ $("chain").textContent=last.filter((n,i)=>i&&n===last[i-1]+1).join("、")||"无";
+ window.count=cnt;window.omit=miss;
+}
+async function load(){
+ $("status").textContent="正在联网读取……";
  try{
-  let res=await fetch("./data/draws.json?t="+Date.now());
-  if(!res.ok)throw Error("HTTP "+res.status);
-  let p=await res.json();
-  if(!Array.isArray(p.data))throw Error("数据格式错误");
-  let a=p.data.map(x=>({
-   code:String(x.code||""),date:x.date||"",
-   r:Array.isArray(x.red)?x.red.map(Number):[],
-   b:Number(x.blue)
-  })).filter(valid);
-  if(!a.length)throw Error("没有有效数据");
-  merge([...a,...records]);
-  s.textContent="自动数据已更新｜来源："+p.source+
-   "｜共"+a.length+"期｜更新时间："+p.updatedAt;
-  document.getElementById("msg").textContent="读取成功";
- }catch(e){
-  s.textContent="自动读取失败："+e.message;
-  document.getElementById("msg").textContent="可稍后重试或手动导入";
- }
+ let r=await fetch("./data/draws.json?t="+Date.now(),{cache:"no-store"});
+ if(!r.ok)throw Error("网络错误");
+ let p=await r.json();
+ if(!Array.isArray(p.data))throw Error("数据格式错误");
+ let a=p.data.map(x=>({code:String(x.code||""),r:(x.red||[]).map(Number),b:Number(x.blue)})).filter(ok);
+ if(!a.length)throw Error("没有有效数据");
+ save([...a,...data]);
+ $("status").textContent="更新成功｜"+p.source+"｜"+a.length+"期｜"+p.updatedAt;
+ }catch(e){$("status").textContent="读取失败："+e.message}
 }
-function importData(){
- let good=[];
- document.getElementById("input").value.split(/\r?\n/).forEach(line=>{
-  let a=(line.match(/\d+/g)||[]).map(Number);
-  if(a.length===8)a.shift();
-  if(a.length===7){
-   let x={code:"",r:a.slice(0,6),b:a[6]};
-   if(valid(x)&&x.r.every((n,i)=>i===0||n>x.r[i-1]))good.push(x);
-  }
+function imp(){
+ let a=[];
+ $("input").value.split(/\n/).forEach(line=>{
+ let n=(line.match(/\d+/g)||[]).map(Number);
+ if(n.length===8)n.shift();
+ if(n.length===7)a.push({code:"",r:n.slice(0,6),b:n[6]});
  });
- if(!good.length){alert("没有识别到有效号码");return}
- merge([...good,...records]);
- document.getElementById("msg").textContent="导入成功："+good.length+"期";
+ let good=a.filter(ok);
+ if(!good.length){alert("格式不正确");return}
+ save([...good,...data]);alert("导入成功："+good.length+"期");
 }
-function generate(){
- if(!records.length){alert("请先读取或导入开奖数据");return}
- let c=Array(34).fill(0);
- records.slice(0,50).forEach(x=>x.r.forEach(n=>c[n]++));
+function make(){
+ if(!data.length){alert("请先读取数据");return}
+ let c=window.count||Array(34).fill(0),m=window.omit||Array(34).fill(50);
  let html="";
  for(let g=1;g<=5;g++){
-  let pool=Array.from({length:33},(_,i)=>i+1),chosen=[];
-  while(chosen.length<6){
-   let total=pool.reduce((s,n)=>s+c[n]+1,0),v=Math.random()*total;
-   let k=pool.findIndex(n=>(v-=c[n]+1)<0);
-   chosen.push(pool.splice(k<0?0:k,1)[0]);
-  }
-  chosen.sort((a,b)=>a-b);
-  html+="<p>第"+g+"组 ";
-  chosen.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
-  let b=1+Math.floor(Math.random()*16);
-  html+='<span class="ball bb">'+String(b).padStart(2,"0")+"</span></p>";
+ let pool=Array.from({length:33},(_,i)=>i+1),pick=[];
+ while(pick.length<6){
+ let weights=pool.map(n=>1+c[n]*0.7+Math.min(m[n],15)*0.25);
+ let total=weights.reduce((a,b)=>a+b,0),v=Math.random()*total,k=0;
+ while(k<pool.length-1&&v>=weights[k])v-=weights[k++];
+ pick.push(pool.splice(k,1)[0]);
  }
- document.getElementById("result").innerHTML=html;
+ pick.sort((a,b)=>a-b);
+ html+="<p>第"+g+"组 ";
+ pick.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
+ let b=1+Math.floor(Math.random()*16);
+ html+='<span class="ball blue">'+String(b).padStart(2,"0")+"</span></p>";
+ }
+ $("out").innerHTML=html;
 }
-try{
- let old=JSON.parse(localStorage.getItem("ssqRecords")||"[]");
- if(Array.isArray(old))merge(old);
-}catch(e){}
-loadData();
+try{let old=JSON.parse(localStorage.getItem("ssq")||"[]");if(Array.isArray(old))save(old)}catch(e){}
+load();
 </script>
-</body>
 </html>
