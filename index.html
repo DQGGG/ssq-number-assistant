@@ -31,6 +31,7 @@ small{color:#555}.item{border-bottom:1px solid #ddd;padding:9px 0}
 <b>购买记录与开奖核对</b>
 <p>勾选已购买的号码，再填写实际购买金额。默认每注2元。</p>
 <p id="records"></p>
+<p><a href="./history.html">查看历史生成记录</a></p>
 </section>
 <section>
 <b>累计统计</b><p id="total"></p>
@@ -117,7 +118,12 @@ function reward(level){
 }
 function render(){
  let html="",spent=0,won=0;
- tickets.forEach((t,i)=>{
+ ttickets.forEach(t=>{
+ let draw=data.find(x=>x.code===t.issue);
+ let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
+ if(level===1||level===2)amount=0;
+});
+tickets.slice(0,5).forEach((t,i)=>{
  let draw=data.find(x=>x.code===t.issue);
  let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
  if(level===1||level===2)amount=0;
