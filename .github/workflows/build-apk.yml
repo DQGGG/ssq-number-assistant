@@ -58,17 +58,28 @@ jobs:
           cat > app/build.gradle.kts <<'EOF'
           plugins {
               id("com.android.application")
-          }
-          android {
-              namespace = "com.dqggg.lotteryassistant"
-              compileSdk = 35
-              defaultConfig {
-                  applicationId = "com.dqggg.lotteryassistant"
-                  minSdk = 23
-                  targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
-              }
+          }android {
+    namespace = "com.dqggg.lotteryassistant"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.dqggg.lotteryassistant"
+        minSdk = 23
+        targetSdk = 34
+        versionCode = 2
+        versionName = "1.1"
+    }
+    signingConfigs {
+        create("release") {
+            storeFile = file("release.jks")
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "lottery"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
           }
           EOF
 
@@ -162,16 +173,26 @@ jobs:
               public void onBackPressed() {
                   if (web != null && web.canGoBack()) web.goBack();
                   else super.onBackPressed();
+                      }
               }
           }
           EOF
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: $
+{{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > app/release.jks
 
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: $
+{{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Lottery-Assistant-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
