@@ -24,7 +24,13 @@ textarea{width:100%;height:65px}
 <button onclick="load()">刷新数据</button>
 </section>
 <section>
-<b>近50期分析</b><p id="stats"></p><p id="blueStats"></p>
+<b>近50期综合分析</b>
+<p id="stats"></p>
+<p id="blueStats"></p>
+<p id="omitStats"></p>
+<p id="repeatStats"></p>
+<p id="consecutiveStats"></p>
+<p id="scoreStats"></p>
 <b>最近一期开奖</b><p id="latest"></p>
 </section>
 <section>
@@ -56,14 +62,63 @@ localStorage.setItem("dltData",JSON.stringify(data));
 show();
 }
 function persist(){localStorage.setItem("dltTickets",JSON.stringify(tickets))}
+
 function show(){
-let a=data.slice(0,50),r=Array(36).fill(0),b=Array(13).fill(0);
-a.forEach(x=>{x.r.forEach(n=>r[n]++);x.b.forEach(n=>b[n]++)});
-let s=v=>Array.from({length:v.length-1},(_,i)=>i+1);
-$("stats").textContent="前区热号："+s(r).sort((x,y)=>r[y]-r[x]).slice(0,8).join("、");
-$("blueStats").textContent="后区热号："+s(b).sort((x,y)=>b[y]-b[x]).slice(0,5).join("、");
-let x=data[0];
-$("latest").textContent=x?x.code+"期："+x.r.join("、")+" + "+x.b.join("、"):"暂无开奖";
+ let a=data.slice(0,50);
+ let r=Array(36).fill(0),b=Array(13).fill(0);
+ let ro=Array(36).fill(50),bo=Array(13).fill(50);
+
+ a.forEach((x,i)=>{
+  x.r.forEach(n=>{
+   r[n]++;
+   if(ro[n]===50)ro[n]=i;
+  });
+  x.b.forEach(n=>{
+   b[n]++;
+   if(bo[n]===50)bo[n]=i;
+  });
+ });
+
+ let nums=(max)=>Array.from({length:max},(_,i)=>i+1);
+ let rank=(arr)=>arr.sort((x,y)=>arrScore(y)-arrScore(x));
+ let arrScore=n=>n;
+
+ let front=nums(35);
+ let back=nums(12);
+
+ $("stats").textContent=
+ "前区热号："+[...front].sort((x,y)=>r[y]-r[x]).slice(0,8).join("、")+
+ "；冷号："+[...front].sort((x,y)=>r[x]-r[y]).slice(0,8).join("、");
+
+ $("blueStats").textContent=
+ "后区热号："+[...back].sort((x,y)=>b[y]-b[x]).slice(0,5).join("、")+
+ "；冷号："+[...back].sort((x,y)=>b[x]-b[y]).slice(0,5).join("、");
+
+ $("omitStats").textContent=
+ "前区遗漏排行："+[...front].sort((x,y)=>ro[y]-ro[x]).slice(0,8).map(n=>n+"("+ro[n]+"期)").join("、")+
+ "；后区："+[...back].sort((x,y)=>bo[y]-bo[x]).slice(0,5).map(n=>n+"("+bo[n]+"期)").join("、");
+
+ let last=data[0],prev=data[1];
+ let repeat=last&&prev?last.r.filter(n=>prev.r.includes(n)):[];
+ let brepeat=last&&prev?last.b.filter(n=>prev.b.includes(n)):[];
+ $("repeatStats").textContent=
+ "最近一期重号：前区 "+(repeat.join("、")||"无")+
+ "；后区 "+(brepeat.join("、")||"无");
+
+ let pairs=last?last.r.filter((n,i)=>i>0&&n-last.r[i-1]===1):[];
+ let bpairs=last?last.b.filter((n,i)=>i>0&&n-last.b[i-1]===1):[];
+ $("consecutiveStats").textContent=
+ "最近一期连号：前区 "+(pairs.length?pairs.join("、")+"（含前一位）":"无")+
+ "；后区 "+(bpairs.length?bpairs.join("、")+"（含前一位）":"无");
+
+ let score=n=>r[n]*2+Math.min(ro[n],20)*0.5;
+ let bscore=n=>b[n]*2+Math.min(bo[n],20)*0.5;
+ $("scoreStats").textContent=
+ "综合评分参考：前区 "+[...front].sort((x,y)=>score(y)-score(x)).slice(0,8).map(n=>n+"分"+score(n).toFixed(1)).join("、")+
+ "；后区 "+[...back].sort((x,y)=>bscore(y)-bscore(x)).slice(0,5).map(n=>n+"分"+bscore(n).toFixed(1)).join("、");
+
+ let x=data[0];
+ $("latest").textContent=x?x.code+"期："+x.r.join("、")+" + "+x.b.join("、"):"暂无开奖";
 }
 function loadTickets(){
 try{tickets=JSON.parse(localStorage.getItem("dltTickets")||"[]")}catch(e){tickets=[]}
@@ -87,25 +142,50 @@ return n.length===8?{code:String(n[0]),r:n.slice(1,6),b:n.slice(6,8)}:null;
 if(!a.length){alert("格式错误");return}
 saveData([...a,...data]);alert("导入成功");
 }
+
 function make(){
-if(!data.length){alert("请先导入开奖数据");return}
-let c=Array(36).fill(0);
-data.slice(0,50).forEach(x=>x.r.forEach(n=>c[n]++));
-let issue=$("issue").value.trim(),batch=Date.now();
-for(let g=0;g<5;g++){
-let pool=Array.from({length:35},(_,i)=>i+1),r=[];
-while(r.length<5){
-let w=pool.map(n=>1+c[n]),v=Math.random()*w.reduce((a,b)=>a+b,0),k=0;
-while(k<w.length-1&&v>=w[k])v-=w[k++];
-r.push(pool.splice(k,1)[0]);
-}
-r.sort((a,b)=>a-b);
-let p=Array.from({length:12},(_,i)=>i+1),b=[];
-while(b.length<2)b.push(p.splice(Math.floor(Math.random()*p.length),1)[0]);
-b.sort((a,b)=>a-b);
-tickets.unshift({issue,r,b,bought:false,cost:2,created:new Date().toLocaleString(),id:batch+g});
-}
-persist();render();
+ if(!data.length){alert("请先读取开奖数据");return}
+
+ let a=data.slice(0,50);
+ let rc=Array(36).fill(0),bc=Array(13).fill(0);
+ let ro=Array(36).fill(a.length),bo=Array(13).fill(a.length);
+
+ a.forEach((x,i)=>{
+  x.r.forEach(n=>{rc[n]++;if(ro[n]===a.length)ro[n]=i});
+  x.b.forEach(n=>{bc[n]++;if(bo[n]===a.length)bo[n]=i});
+ });
+
+ let last=data[0];
+ function pick(pool,weights){
+  let total=weights.reduce((s,v)=>s+v,0);
+  let v=Math.random()*total,k=0;
+  while(k<weights.length-1&&v>=weights[k])v-=weights[k++];
+  return pool.splice(k,1)[0];
+ }
+
+ let issue=$("issue").value.trim(),batch=Date.now();
+ for(let g=0;g<5;g++){
+  let pool=Array.from({length:35},(_,i)=>i+1),r=[];
+  while(r.length<5){
+   let w=pool.map(n=>1+rc[n]*2+Math.min(ro[n],20)*0.5+(last.r.includes(n)?0.5:0));
+   r.push(pick(pool,w));
+  }
+  r.sort((x,y)=>x-y);
+
+  let bp=Array.from({length:12},(_,i)=>i+1),b=[];
+  while(b.length<2){
+   let w=bp.map(n=>1+bc[n]*2+Math.min(bo[n],20)*0.5+(last.b.includes(n)?0.5:0));
+   b.push(pick(bp,w));
+  }
+  b.sort((x,y)=>x-y);
+
+  tickets.unshift({
+   issue,r,b,bought:false,cost:2,
+   created:new Date().toLocaleString(),id:batch+g
+  });
+ }
+ persist();render();
+ alert("已生成5组大乐透参考号码");
 }
 function render(){
 let html="",spent=0;
