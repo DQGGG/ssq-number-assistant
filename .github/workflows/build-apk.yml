@@ -276,6 +276,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1
-          name: Lottery Assistant v1.1
+          tag_name: v1.2
+          name: Lottery Assistant v1.2
           files: app/build/outputs/apk/release/app-release.apk
