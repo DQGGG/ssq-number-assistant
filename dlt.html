@@ -245,7 +245,7 @@ function addManualTicket(){
   if(n.length!==8)continue;
   let code=String(n[0]);
   let r=n.slice(1,6),b=n.slice(6,8);
-  if(!/^\d{7}$/.test(code))continue;
+  if(!/^\d{5,7}$/.test(code))continue;;
   if(r.some(v=>v<1||v>35)||new Set(r).size!==5)continue;
   if(b.some(v=>v<1||v>12)||new Set(b).size!==2)continue;
   tickets.unshift({
