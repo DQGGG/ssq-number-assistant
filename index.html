@@ -23,7 +23,7 @@ small{color:#555}.item{border-bottom:1px solid #ddd;padding:9px 0}
 <b>最近一期开奖号码</b><p id="latest"></p>
 </section>
 <section>
-<b>生成推荐号码</b><p>目标开奖期号：<input id="issue" placeholder="例如2026141"></p>
+<b>生成推荐号码</b><p>目标开奖期号：<input id="issue" placeholder="自动读取下一期"></p><small id="nextIssue">等待开奖数据更新后自动填写下一期</small>
 <button onclick="make()">生成并保存5组</button>
 <p id="out"></p>
 </section>
@@ -51,13 +51,19 @@ function loadTickets(){
  render();
 }
 function persist(){try{localStorage.setItem("ssqTickets",JSON.stringify(tickets))}catch(e){alert("本地存储空间不足")}}
-function show(){
+function nextIssue(code){
+ let y=Number(code.slice(0,4)),n=Number(code.slice(4));
+ if(!y||!n)return "";
+ return String(y)+(String(n+1).padStart(3,"0"));
+}
+ function show(){
  let a=data.slice(0,50),r=Array(34).fill(0),b=Array(17).fill(0);
  a.forEach(x=>{x.r.forEach(n=>r[n]++);b[x.b]++});
  let sort=v=>Array.from({length:v.length-1},(_,i)=>i+1);
  $("stats").textContent="红球热号："+sort(r).sort((x,y)=>r[y]-r[x]).slice(0,8).join("、")+"；冷号："+sort(r).sort((x,y)=>r[x]-r[y]).slice(0,8).join("、");
  $("blueStats").textContent="蓝球热号："+sort(b).sort((x,y)=>b[y]-b[x]).slice(0,5).join("、")+"；冷号："+sort(b).sort((x,y)=>b[x]-b[y]).slice(0,5).join("、");
  let x=data[0];$("latest").textContent=x?x.code+"期："+x.r.join("、")+" + 蓝球 "+x.b:"暂无开奖";
+  if(x){$("issue").value=nextIssue(x.code);$("nextIssue").textContent="已根据最新开奖自动填写下一期";}
 }
 async function load(){
  $("status").textContent="正在读取……";
