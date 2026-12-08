@@ -195,23 +195,61 @@ jobs:
                   setContentView(root);
                   web.loadUrl(home);
               }
-                            public void checkUpdate() {
-                  new Thread(() -> {
-                      try {
-                          URL url = new URL("https://api.github.com/repos/DQGGG/ssq-number-assistant/releases/latest");
-                          HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                          conn.setConnectTimeout(10000);
-                          conn.setReadTimeout(10000);
-                          JSONObject json = new JSONObject(new String(conn.getInputStream().readAllBytes()));
-                          String latest = json.getString("tag_name").replace("v", "");
-                          conn.disconnect();
-                          runOnUiThread(() -> Toast.makeText(this, "最新版本：" + latest, Toast.LENGTH_LONG).show());
-                      } catch (Exception e) {
-                          runOnUiThread(() -> Toast.makeText(this, "检查更新失败，请检查网络", Toast.LENGTH_LONG).show());
-                      }
-                  }).start();
-              }
-              @Override
+
+private void checkUpdate() {
+    new Thread(() -> {
+        try {
+            URL url = new URL("https://api.github.com/repos/DQGGG/ssq-number-assistant/releases/latest");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+            JSONObject json = new JSONObject(new String(conn.getInputStream().readAllBytes()));
+            String latest = json.getString("tag_name").replace("v", "");
+            String download = "";
+            org.json.JSONArray assets = json.getJSONArray("assets");
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject item = assets.getJSONObject(i);
+                if (item.getString("name").endsWith(".apk")) {
+                    download = item.getString("browser_download_url");
+                    break;
+                }
+            }
+            conn.disconnect();
+
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            String current = info.versionName;
+            String[] a = latest.split("\\.");
+            String[] b = current.split("\\.");
+            int result = 0;
+            for (int i = 0; i < Math.max(a.length, b.length); i++) {
+                int x = i < a.length ? Integer.parseInt(a[i]) : 0;
+                int y = i < b.length ? Integer.parseInt(b[i]) : 0;
+                if (x > y) { result = 1; break; }
+                if (x < y) { result = -1; break; }
+            }
+            final int compareResult = result;
+            String apk = download;
+            runOnUiThread(() -> {
+                if (compareResult > 0 && !apk.isEmpty()) {
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("发现新版本 " + latest)
+                        .setMessage("当前版本：" + current + "\n是否前往下载新版 APK？")
+                        .setNegativeButton("稍后", null)
+                        .setPositiveButton("下载更新", (d, w) ->
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apk))))
+                        .show();
+                } else if (compareResult > 0) {
+                    Toast.makeText(this, "发现新版本，但暂未找到 APK 下载文件", Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, "当前已是最新版本：" + current, Toast.LENGTH_LONG).show();
+                }
+            });
+        } catch (Exception e) {
+            runOnUiThread(() -> Toast.makeText(this, "检查更新失败，请检查网络或版本信息", Toast.LENGTH_LONG).show());
+        }
+    }).start();
+}
+
               public void onBackPressed() {
                   if (web != null && web.canGoBack()) web.goBack();
                   else super.onBackPressed();
