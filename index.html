@@ -118,11 +118,12 @@ function reward(level){
 }
 function render(){
  let html="",spent=0,won=0;
- ttickets.forEach(t=>{
- let draw=data.find(x=>x.code===t.issue);
- let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
- if(level===1||level===2)amount=0;
-});
+  tickets.forEach(t=>{
+  let draw=data.find(x=>x.code===t.issue);
+  let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
+  if(level===1||level===2)amount=0;
+  if(t.bought){spent+=Number(t.cost)||0;won+=amount}
+ });
 tickets.slice(0,5).forEach((t,i)=>{
  let draw=data.find(x=>x.code===t.issue);
  let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
