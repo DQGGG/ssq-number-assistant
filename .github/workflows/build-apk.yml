@@ -118,6 +118,9 @@ jobs:
           import android.view.View;
           import android.webkit.*;
           import android.widget.*;
+          import java.net.URL;
+          import java.net.HttpURLConnection;
+          import org.json.JSONObject;
 
           public class MainActivity extends Activity {
               WebView web;
@@ -167,10 +170,30 @@ jobs:
                   });
                   web.setWebChromeClient(new WebChromeClient());
 
+                  Button updateBtn = new Button(this);
+                  updateBtn.setText("检查更新");
+                  updateBtn.setOnClickListener(v -> checkUpdate());
+                  bar.addView(updateBtn);
                   root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
                   root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
                   setContentView(root);
                   web.loadUrl(home);
+              }
+                            public void checkUpdate() {
+                  new Thread(() -> {
+                      try {
+                          URL url = new URL("https://api.github.com/repos/DQGGG/ssq-number-assistant/releases/latest");
+                          HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                          conn.setConnectTimeout(10000);
+                          conn.setReadTimeout(10000);
+                          JSONObject json = new JSONObject(new String(conn.getInputStream().readAllBytes()));
+                          String latest = json.getString("tag_name").replace("v", "");
+                          conn.disconnect();
+                          runOnUiThread(() -> Toast.makeText(this, "最新版本：" + latest, Toast.LENGTH_LONG).show());
+                      } catch (Exception e) {
+                          runOnUiThread(() -> Toast.makeText(this, "检查更新失败，请检查网络", Toast.LENGTH_LONG).show());
+                      }
+                  }).start();
               }
               @Override
               public void onBackPressed() {
