@@ -35,57 +35,71 @@ h2{text-align:center;color:#1976d2}
 <div id="records"></div>
 </section>
 </main>
+
 <script>
 const $=x=>document.getElementById(x);
 let tickets=[],draws=[];
-function balls(a,blue){
-return a.map(n=>'<span class="ball '+(blue?'blue':'')+'">'+String(n).padStart(2,"0")+'</span>').join("");
 let drawPage=1,drawPageSize=20,drawFiltered=[];
+
+function balls(a,blue){
+ return a.map(n=>'<span class="ball '+(blue?'blue':'')+'">'+String(n).padStart(2,"0")+'</span>').join("");
+}
+
 function searchDraws(all){
  let q=$("drawSearch").value.trim();
  drawFiltered=all?draws:draws.filter(x=>String(x.code).includes(q));
  drawPage=1;
  renderDrawPage();
 }
+
 function changePage(step){
  let max=Math.max(1,Math.ceil(drawFiltered.length/drawPageSize));
  drawPage=Math.max(1,Math.min(max,drawPage+step));
  renderDrawPage();
 }
+
 function renderDrawPage(){
  let max=Math.max(1,Math.ceil(drawFiltered.length/drawPageSize));
  let start=(drawPage-1)*drawPageSize;
- let a=drawFiltered.slice(start,start+drawPageSize);9
+ let a=drawFiltered.slice(start,start+drawPageSize);
+
  $("drawSummary").textContent="找到 "+drawFiltered.length+" 期开奖数据";
  $("pageInfo").textContent="第"+drawPage+"页 / 共"+max+"页";
+
  $("drawRecords").innerHTML=a.map(x=>
  '<div class="item"><b>'+x.code+'期</b><p>'+
- balls(x.r,false)+balls(x.b,true)+
+ balls(x.red||x.r||[],false)+balls(x.blue||x.b||[],true)+
  '</p></div>'
  ).join("")||"没有找到对应期号";
 }
-}function show(){
-let html="",total=0,bought=0;
-tickets.forEach(t=>{
-if(t.bought){bought++;total+=Number(t.cost)||0}
-});
-$("summary").textContent="历史开奖："+draws.length+"期｜累计生成："+tickets.length+"组｜已购买："+bought+"组｜购买金额："+total+"元";
-tickets.forEach(t=>{
-html+='<div class="item"><b>'+ (t.issue||"未填期号")+'期｜'+(t.created||"")+'</b><p>';
-html+=balls(t.r||[],false)+balls(t.b||[],true);
-html+='</p><p>购买状态：'+(t.bought?"已购买":"未购买")+'｜金额：'+(t.cost||0)+'元</p>';
-let d=draws.find(x=>String(x.code)===String(t.issue));
-if(d){
-let r=(t.r||[]).filter(n=>d.r.includes(n)).length;
-let b=(t.b||[]).filter(n=>d.b.includes(n)).length;
-html+='<p>开奖命中：前区'+r+'个，后区'+b+'个</p>';
+
+function show(){
+ let html="",total=0,bought=0;
+ tickets.forEach(t=>{
+  if(t.bought){bought++;total+=Number(t.cost)||0}
+ });
+
+ $("summary").textContent="历史开奖："+draws.length+"期｜累计生成："+tickets.length+"组｜已购买："+bought+"组｜购买金额："+total+"元";
+
+ tickets.forEach(t=>{
+  html+='<div class="item"><b>'+(t.issue||"未填期号")+'期｜'+(t.created||"")+'</b><p>';
+  html+=balls(t.r||[],false)+balls(t.b||[],true);
+  html+='</p><p>购买状态：'+(t.bought?"已购买":"未购买")+'｜金额：'+(t.cost||0)+'元</p>';
+
+  let d=draws.find(x=>String(x.code)===String(t.issue));
+  if(d){
+   let r=(t.r||[]).filter(n=>(d.red||d.r||[]).includes(n)).length;
+   let b=(t.b||[]).filter(n=>(d.blue||d.b||[]).includes(n)).length;
+   html+='<p>开奖命中：前区'+r+'个，后区'+b+'个</p>';
+  }
+  html+='</div>';
+ });
+ $("records").innerHTML=html||"暂无历史记录";
 }
-html+='</div>';
-});
-$("records").innerHTML=html||"暂无历史记录";
-}
+
 try{tickets=JSON.parse(localStorage.getItem("dltTickets")||"[]")}catch(e){}
 try{draws=JSON.parse(localStorage.getItem("dltData")||"[]")}catch(e){}
 show();
 </script>
+
 </html>
