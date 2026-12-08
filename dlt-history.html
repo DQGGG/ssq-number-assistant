@@ -25,6 +25,11 @@ h2{text-align:center;color:#1976d2}
 <button onclick="searchDraws()">查询</button>
 <button onclick="searchDraws(true)">显示全部开奖</button>
 <p id="drawSummary"></p>
+<p>
+<button onclick="changePage(-1)">上一页</button>
+<span id="pageInfo">第1页</span>
+<button onclick="changePage(1)">下一页</button>
+</p>
 <div id="drawRecords"></div>
 </section>
 <div id="records"></div>
@@ -35,15 +40,30 @@ const $=x=>document.getElementById(x);
 let tickets=[],draws=[];
 function balls(a,blue){
 return a.map(n=>'<span class="ball '+(blue?'blue':'')+'">'+String(n).padStart(2,"0")+'</span>').join("");
-}function searchDraws(all){
+let drawPage=1,drawPageSize=20,drawFiltered=[];
+function searchDraws(all){
  let q=$("drawSearch").value.trim();
- let a=all?draws:draws.filter(x=>String(x.code).includes(q));
- $("drawSummary").textContent="找到 "+a.length+" 期开奖数据";
+ drawFiltered=all?draws:draws.filter(x=>String(x.code).includes(q));
+ drawPage=1;
+ renderDrawPage();
+}
+function changePage(step){
+ let max=Math.max(1,Math.ceil(drawFiltered.length/drawPageSize));
+ drawPage=Math.max(1,Math.min(max,drawPage+step));
+ renderDrawPage();
+}
+function renderDrawPage(){
+ let max=Math.max(1,Math.ceil(drawFiltered.length/drawPageSize));
+ let start=(drawPage-1)*drawPageSize;
+ let a=drawFiltered.slice(start,start+drawPageSize);9
+ $("drawSummary").textContent="找到 "+drawFiltered.length+" 期开奖数据";
+ $("pageInfo").textContent="第"+drawPage+"页 / 共"+max+"页";
  $("drawRecords").innerHTML=a.map(x=>
  '<div class="item"><b>'+x.code+'期</b><p>'+
  balls(x.r,false)+balls(x.b,true)+
  '</p></div>'
  ).join("")||"没有找到对应期号";
+}
 }function show(){
 let html="",total=0,bought=0;
 tickets.forEach(t=>{
