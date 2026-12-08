@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
@@ -9,54 +10,58 @@ main{max-width:600px;margin:auto}
 section{background:white;padding:14px;margin:12px 0;border-radius:12px}
 h2{color:#c62828;text-align:center}
 button{background:#c62828;color:white;border:0;padding:11px;margin:4px;border-radius:7px}
-textarea{width:100%;height:90px;box-sizing:border-box}
+textarea{width:100%;height:85px;box-sizing:border-box}
 .ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:8px;margin:3px}
 .blue{background:#1976d2}
+small{color:#555}
 </style>
 <main>
 <h2>双色球综合分析助手</h2>
 <section>
 <b>自动数据</b><p id="status">正在读取……</p>
-<textarea id="input" placeholder="手动导入：期号 6个红球 1个蓝球，每期一行"></textarea>
+<textarea id="input" placeholder="每期一行：期号 6红球 1蓝球"></textarea>
 <button onclick="imp()">导入数据</button>
 <button onclick="load()">立即刷新</button>
 </section>
 <section>
-<b>历史数据</b><p id="info">等待数据</p>
-<b>近50期红球分析</b><p id="stats"></p>
-<b>遗漏期数</b><p id="miss"></p>
-<b>最近一期重号</b><p id="repeat"></p>
-<b>最近一期连号</b><p id="chain"></p>
+<b>历史数据</b><p id="info"></p>
+<b>红球近50期热号、冷号</b><p id="red"></p>
+<b>红球遗漏</b><p id="miss"></p>
+<b>最近一期重号、连号</b><p id="repeat"></p>
+<b>蓝球近50期热号、冷号</b><p id="blue"></p>
+<b>蓝球遗漏</b><p id="bm"></p>
 </section>
 <section>
 <b>综合评分推荐</b>
-<p>结合热度、遗漏、重号和连号生成，仅供娱乐。</p>
+<p>综合参考热度、遗漏、重号、连号和蓝球统计。</p>
 <button onclick="make()">生成5组号码</button>
 <div id="out"></div>
 </section>
 </main>
 <script>
-let data=[];
+let data=[],rc=[],bc=[],rm=[],bm=[];
 const $=id=>document.getElementById(id);
-function ok(x){return x.r&&x.r.length===6&&x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16}
+function ok(x){return x.r?.length===6&&x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16}
 function save(a){
  let m=new Map();
  a.forEach(x=>{if(ok(x))m.set(x.code||x.r.join("-")+x.b,x)});
  data=[...m.values()].sort((a,b)=>b.code.localeCompare(a.code));
- try{localStorage.setItem("ssq",JSON.stringify(data))}catch(e){}
+ try{localStorage.setItem("ssq2",JSON.stringify(data))}catch(e){}
  show();
 }
 function show(){
- let recent=data.slice(0,50),cnt=Array(34).fill(0),miss=Array(34).fill(50);
- recent.forEach((x,i)=>x.r.forEach(n=>{cnt[n]++;if(miss[n]===50)miss[n]=i}));
- let rank=Array.from({length:33},(_,i)=>i+1);
- $("info").textContent="共"+data.length+"期，最近："+(data[0]?.code||"无");
- $("stats").textContent="热号："+rank.slice().sort((a,b)=>cnt[b]-cnt[a]).slice(0,8).join("、")+"；冷号："+rank.slice().sort((a,b)=>cnt[a]-cnt[b]).slice(0,8).join("、");
- $("miss").textContent=rank.map(n=>n+":"+miss[n]).join("  ");
- let prev=data[1]?.r||[],last=data[0]?.r||[];
- $("repeat").textContent=last.filter(n=>prev.includes(n)).join("、")||"无";
- $("chain").textContent=last.filter((n,i)=>i&&n===last[i-1]+1).join("、")||"无";
- window.count=cnt;window.omit=miss;
+ let a=data.slice(0,50),r=Array(34).fill(0),b=Array(17).fill(0);
+ rm=Array(34).fill(50);bm=Array(17).fill(50);
+ a.forEach((x,i)=>{x.r.forEach(n=>{r[n]++;if(rm[n]===50)rm[n]=i});b[x.b]++;if(bm[x.b]===50)bm[x.b]=i});
+ rc=r;bc=b;
+ let sort=(v)=>Array.from({length:v.length-1},(_,i)=>i+1);
+ $("info").textContent="共"+data.length+"期，最近一期："+(data[0]?.code||"无");
+ $("red").textContent="热号："+sort(r).sort((x,y)=>r[y]-r[x]).slice(0,8).join("、")+"；冷号："+sort(r).sort((x,y)=>r[x]-r[y]).slice(0,8).join("、");
+ $("miss").textContent=sort(r).map(n=>n+":"+rm[n]).join("  ");
+ $("blue").textContent="热号："+sort(b).sort((x,y)=>b[y]-b[x]).slice(0,5).join("、")+"；冷号："+sort(b).sort((x,y)=>b[x]-b[y]).slice(0,5).join("、");
+ $("bm").textContent=sort(b).map(n=>n+":"+bm[n]).join("  ");
+ let last=data[0]?.r||[],prev=data[1]?.r||[];
+ $("repeat").textContent="重号："+(last.filter(n=>prev.includes(n)).join("、")||"无")+"；连号："+(last.filter((n,i)=>i&&n===last[i-1]+1).join("、")||"无");
 }
 async function load(){
  $("status").textContent="正在联网读取……";
@@ -78,31 +83,35 @@ function imp(){
  if(n.length===8)n.shift();
  if(n.length===7)a.push({code:"",r:n.slice(0,6),b:n[6]});
  });
- let good=a.filter(ok);
- if(!good.length){alert("格式不正确");return}
- save([...good,...data]);alert("导入成功："+good.length+"期");
+ let g=a.filter(ok);
+ if(!g.length){alert("格式不正确");return}
+ save([...g,...data]);alert("导入成功："+g.length+"期");
 }
 function make(){
  if(!data.length){alert("请先读取数据");return}
- let c=window.count||Array(34).fill(0),m=window.omit||Array(34).fill(50);
- let html="";
+ let out="";
  for(let g=1;g<=5;g++){
  let pool=Array.from({length:33},(_,i)=>i+1),pick=[];
  while(pick.length<6){
- let weights=pool.map(n=>1+c[n]*0.7+Math.min(m[n],15)*0.25);
- let total=weights.reduce((a,b)=>a+b,0),v=Math.random()*total,k=0;
- while(k<pool.length-1&&v>=weights[k])v-=weights[k++];
+ let w=pool.map(n=>1+rc[n]*.7+Math.min(rm[n],15)*.25);
+ let v=Math.random()*w.reduce((a,b)=>a+b,0),k=0;
+ while(k<w.length-1&&v>=w[k])v-=w[k++];
  pick.push(pool.splice(k,1)[0]);
  }
  pick.sort((a,b)=>a-b);
- html+="<p>第"+g+"组 ";
- pick.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
  let b=1+Math.floor(Math.random()*16);
- html+='<span class="ball blue">'+String(b).padStart(2,"0")+"</span></p>";
+ let score=pick.reduce((s,n)=>s+rc[n]+Math.min(rm[n],15),0)+bc[b]*2+Math.min(bm[b],15);
+ let hot=pick.filter(n=>rc[n]>=4).length;
+ let chain=pick.some((n,i)=>i&&n===pick[i-1]+1);
+ let rep=pick.filter(n=>data[0].r.includes(n)).length;
+ out+="<p>第"+g+"组 ";
+ pick.forEach(n=>out+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
+ out+='<span class="ball blue">'+String(b).padStart(2,"0")+"</span></p>";
+ out+="<small>综合参考分："+score+"｜红球热号："+hot+"个｜重号："+rep+"个｜连号："+(chain?"有":"无")+"｜蓝球出现："+bc[b]+"次，遗漏："+bm[b]+"期</small><hr>";
  }
- $("out").innerHTML=html;
+ $("out").innerHTML=out;
 }
-try{let old=JSON.parse(localStorage.getItem("ssq")||"[]");if(Array.isArray(old))save(old)}catch(e){}
+try{let old=JSON.parse(localStorage.getItem("ssq2")||"[]");if(Array.isArray(old))save(old)}catch(e){}
 load();
 </script>
 </html>
