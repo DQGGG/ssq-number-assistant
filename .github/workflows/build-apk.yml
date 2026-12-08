@@ -196,3 +196,9 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1
+          name: Lottery Assistant v1.1
+          files: app/build/outputs/apk/release/app-release.apk
