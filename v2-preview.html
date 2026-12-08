@@ -1,0 +1,57 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>彩票助手 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#071426;color:#e8f0fb;font:15px Arial}
+header{padding:20px;background:#102744;color:#f4c66a;font-size:22px;font-weight:bold}
+main{padding:16px;padding-bottom:90px}
+.panel{background:#142b49;border:1px solid #294766;border-radius:14px;padding:18px;margin-bottom:14px}
+h3{color:#f4c66a;margin-top:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#10233d;display:flex;justify-content:space-around;padding:13px 2px}
+nav button{border:0;background:none;color:#9eb2ca;font-size:13px}
+nav button.active{color:#f4c66a;font-weight:bold}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<header>彩票助手 2.0</header>
+<main id="content">
+<div class="panel">
+<h3>首页仪表盘</h3>
+<p>欢迎使用彩票助手 2.0</p>
+<p>双色球：等待数据加载</p>
+<p>大乐透：等待数据加载</p>
+</div>
+<div class="panel">
+<h3>快捷功能</h3>
+<p>数据分析　智能选号　购买管理</p>
+</div>
+</main>
+<nav>
+<button class="active" onclick="go('首页',this)">首页</button>
+<button onclick="go('彩种',this)">彩种</button>
+<button onclick="go('分析',this)">分析</button>
+<button onclick="go('选号',this)">选号</button>
+<button onclick="go('我的',this)">我的</button>
+</nav>
+<script>
+function go(name,btn){
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+btn.classList.add('active');
+let html={
+'首页':'<h3>首页仪表盘</h3><p>双色球与大乐透最新开奖</p><p>历史统计与快捷功能</p>',
+'彩种':'<h3>彩种中心</h3><p>双色球</p><p>大乐透</p>',
+'分析':'<h3>数据分析</h3><p>热号、冷号、遗漏、走势分析</p>',
+'选号':'<h3>智能选号</h3><p>综合型、均衡型、热号型、随机型</p>',
+'我的':'<h3>个人中心</h3><p>购买管理、数据管理、系统设置</p>'
+};
+document.getElementById('content').innerHTML='<div class="panel">'+html[name]+'</div>';
+}
+</script>
+</body>
+</html>
