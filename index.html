@@ -27,8 +27,6 @@ small{color:#555}.item{border-bottom:1px solid #ddd;padding:9px 0}
 <button onclick="make()">生成并保存5组</button>
 <p id="out"></p>
 </section>
-<section>
-<b>购买记录与开奖核对</b> 
 <p><b>手动录入自己购买的彩票</b></p>
 <textarea id="manualTicket" placeholder="每行一注：期号 6个红球 1个蓝球&#10;例如：2026120 01 05 09 16 22 30 08"></textarea>
 <button onclick="addManualTicket()">保存购买号码</button>
@@ -39,6 +37,9 @@ small{color:#555}.item{border-bottom:1px solid #ddd;padding:9px 0}
 <section>
 <b>累计统计</b><p id="total"></p>
 </section>
+ <section>
+<button onclick="location.href='ssq-records.html'">购买记录</button>
+ </section>
 </main>
 <script>
 let data=[],tickets=[];
