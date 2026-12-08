@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -6,14 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>双色球智能分析助手</title>
 <style>
-body{font-family:Arial,"Microsoft YaHei";background:#f3f5f9;padding:15px;color:#222}
+body{font-family:Arial;background:#f3f5f9;padding:15px;color:#222}
 main{max-width:600px;margin:auto}
 .card{background:white;padding:16px;margin:14px 0;border-radius:12px}
 h1{text-align:center;color:#c62828}
-textarea{width:100%;height:150px;box-sizing:border-box;padding:10px}
-button{padding:12px;margin:6px 4px 6px 0;border:0;border-radius:7px;background:#c62828;color:white;font-size:15px}
+textarea{width:100%;height:130px;box-sizing:border-box}
+button{padding:12px;margin:5px;border:0;border-radius:7px;background:#c62828;color:white}
 .blue{background:#1976d2}
-.small{font-size:13px;color:#777}
 .ball{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#e53935;color:white;align-items:center;justify-content:center;margin:3px}
 .bb{background:#1976d2}
 </style>
@@ -21,173 +19,117 @@ button{padding:12px;margin:6px 4px 6px 0;border:0;border-radius:7px;background:#
 <body>
 <main>
 <h1>双色球智能分析助手</h1>
-<p class="small">历史统计 · 综合分析 · 五组号码参考</p>
-
 <section class="card">
 <h3>一、自动更新与手动导入</h3>
-<p id="syncStatus">正在连接自动开奖数据……</p>
-<p class="small">自动数据由GitHub定时更新，支持手动导入。</p>
-<textarea id="data" placeholder="每期一行：期号 6个红球 1个蓝球"></textarea>
+<p id="status">正在连接自动开奖数据……</p>
+<textarea id="input" placeholder="每期一行：期号 6个红球 1个蓝球"></textarea>
 <br>
-<button id="imp">导入并保存</button>
-<button id="refresh" class="blue">立即刷新开奖数据</button>
-<button id="clear">清空本机数据</button>
-<p id="msg">正在读取数据</p>
+<button onclick="importData()">导入并保存</button>
+<button class="blue" onclick="loadData()">立即刷新开奖数据</button>
+<p id="msg"></p>
 </section>
-
 <section class="card">
 <h3>二、历史数据概况</h3>
-<div id="overview">正在读取数据</div>
+<p id="overview">正在读取</p>
 </section>
-
 <section class="card">
-<h3>三、号码推荐</h3>
-<p class="small">按历史红球频率加权随机抽取，蓝球随机生成。仅供娱乐，不能预测开奖结果，也不会提高中奖概率。</p>
-<button class="blue" id="make">生成5组参考号码</button>
+<h3>三、生成5组参考号码</h3>
+<p>号码仅供娱乐，不能预测开奖结果或提高中奖概率。</p>
+<button class="blue" onclick="generate()">生成5组号码</button>
 <div id="result"></div>
 </section>
-
 <section class="card">
 <h3>四、红球出现频率</h3>
-<div id="freq">暂无数据</div>
+<p id="freq"></p>
 </section>
 </main>
-
 <script>
-"use strict";
-
 let records=[];
-const $=id=>document.getElementById(id);
-
-function signature(x){
- return x.code||((x.r||[]).join(",")+"-"+x.b);
-}
-
-function validRecord(x){
- return x&&Array.isArray(x.r)&&x.r.length===6&&
- x.r.every(n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=33)&&
- new Set(x.r.map(Number)).size===6&&
- Number.isInteger(Number(x.b))&&Number(x.b)>=1&&Number(x.b)<=16;
-}
-
-function mergeRecords(a,b){
- const map=new Map();
- [...a,...b].forEach(x=>{
-  if(validRecord(x)){
-   const item={...x,r:x.r.map(Number),b:Number(x.b)};
-   map.set(signature(item),item);
-  }
- });
- return [...map.values()].sort((x,y)=>
-  String(y.code||"").localeCompare(String(x.code||""))
- );
-}
-
-function parse(s){
- let a=(s.match(/\d+/g)||[]).map(Number);
- if(a.length===8)a.shift();
- if(a.length!==7)return null;
- let r=a.slice(0,6),b=a[6];
- if(b<1||b>16||r.some(n=>n<1||n>33)||
- new Set(r).size!==6)return null;
- if(r.some((n,i)=>i>0&&n<=r[i-1]))return null;
- return {r,b};
-}
-
-function stats(){
- if(!records.length){
-  $("overview").textContent="暂无开奖记录，请检查网络或手动导入";
-  $("freq").textContent="暂无数据";
-  return;
- }
- let latest=records[0];
- $("overview").textContent="当前共 "+records.length+
- " 期记录。最近一期："+(latest.code||"手动导入数据")+
- (latest.date?"（"+latest.date+"）":"")+
- "；红球："+latest.r.join("、")+"；蓝球："+latest.b+"。";
-
+function show(){
+ document.getElementById("overview").textContent=
+ "共"+records.length+"期记录"+
+ (records.length?"，最近一期："+records[0].code+
+ "，红球："+records[0].r.join("、")+
+ "，蓝球："+records[0].b:"");
  let c=Array(34).fill(0);
  records.forEach(x=>x.r.forEach(n=>c[n]++));
- $("freq").innerHTML=c.slice(1).map((v,i)=>
- (i+1)+"号："+v+"次").join("　");
+ document.getElementById("freq").textContent=
+ c.slice(1).map((v,i)=>(i+1)+"号："+v+"次").join("；");
 }
-
-function saveLocal(){
- try{
-  localStorage.setItem("ssqRecords",JSON.stringify(records));
- }catch(e){}
+function valid(x){
+ return x&&Array.isArray(x.r)&&x.r.length===6&&
+ x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&
+ new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16;
 }
-
-async function refreshData(){
- $("syncStatus").textContent="正在从GitHub读取自动更新数据……";
- $("refresh").disabled=true;
+function merge(a){
+ let m=new Map();
+ a.forEach(x=>{if(valid(x))m.set(x.code||x.r.join("-")+x.b,x)});
+ records=[...m.values()].sort((a,b)=>String(b.code).localeCompare(String(a.code)));
+ try{localStorage.setItem("ssqRecords",JSON.stringify(records))}catch(e){}
+ show();
+}
+async function loadData(){
+ let s=document.getElementById("status");
+ s.textContent="正在读取GitHub开奖数据……";
  try{
-  const response=await fetch("./data/draws.json?ts="+Date.now(),{
-   cache:"no-store"
-  });
-  if(!response.ok)throw new Error("HTTP "+response.status);
-
-  const payload=await response.json();
-  if(!Array.isArray(payload.data)||!payload.data.length)
-   throw new Error("数据文件为空或格式不正确");
-
-  const automatic=payload.data.map(x=>({
-   code:String(x.code||""),
-   date:String(x.date||""),
+  let res=await fetch("./data/draws.json?t="+Date.now());
+  if(!res.ok)throw Error("HTTP "+res.status);
+  let p=await res.json();
+  if(!Array.isArray(p.data))throw Error("数据格式错误");
+  let a=p.data.map(x=>({
+   code:String(x.code||""),date:x.date||"",
    r:Array.isArray(x.red)?x.red.map(Number):[],
    b:Number(x.blue)
-  })).filter(validRecord);
-
-  if(!automatic.length)throw new Error("没有找到有效开奖记录");
-
-  records=mergeRecords(automatic,records);
-  saveLocal();
-
-  $("syncStatus").textContent=
-   "自动数据已更新｜来源："+(payload.source||"GitHub自动数据")+
-   "｜共"+automatic.length+"期｜更新时间："+(payload.updatedAt||"未知");
-
-  $("msg").textContent="自动数据读取成功，已合并本机记录";
-  stats();
- }catch(error){
-  $("syncStatus").textContent="自动数据读取失败："+error.message+
-   "。可以稍后刷新，或手动导入。";
-  $("msg").textContent="当前使用本机保存的数据（如有）";
-  stats();
- }finally{
-  $("refresh").disabled=false;
+  })).filter(valid);
+  if(!a.length)throw Error("没有有效数据");
+  merge([...a,...records]);
+  s.textContent="自动数据已更新｜来源："+p.source+
+   "｜共"+a.length+"期｜更新时间："+p.updatedAt;
+  document.getElementById("msg").textContent="读取成功";
+ }catch(e){
+  s.textContent="自动读取失败："+e.message;
+  document.getElementById("msg").textContent="可稍后重试或手动导入";
  }
 }
-
 function importData(){
- let lines=$("data").value.split(/\r?\n/).filter(x=>x.trim());
  let good=[];
- lines.forEach(x=>{
-  let v=parse(x);
-  if(v)good.push(v);
+ document.getElementById("input").value.split(/\r?\n/).forEach(line=>{
+  let a=(line.match(/\d+/g)||[]).map(Number);
+  if(a.length===8)a.shift();
+  if(a.length===7){
+   let x={code:"",r:a.slice(0,6),b:a[6]};
+   if(valid(x)&&x.r.every((n,i)=>i===0||n>x.r[i-1]))good.push(x);
+  }
  });
- if(!good.length){
-  $("msg").textContent="导入失败，请检查号码格式";
-  return;
- }
- records=mergeRecords(records,good);
- saveLocal();
- $("msg").textContent="成功导入 "+good.length+" 条记录，已保存";
- stats();
+ if(!good.length){alert("没有识别到有效号码");return}
+ merge([...good,...records]);
+ document.getElementById("msg").textContent="导入成功："+good.length+"期";
 }
-
 function generate(){
- if(!records.length){
-  alert("请先等待自动数据加载，或手动导入历史开奖数据！");
-  return;
- }
- let recent=records.slice(0,50);
+ if(!records.length){alert("请先读取或导入开奖数据");return}
  let c=Array(34).fill(0);
- recent.forEach(x=>x.r.forEach(n=>c[n]++));
+ records.slice(0,50).forEach(x=>x.r.forEach(n=>c[n]++));
  let html="";
-
  for(let g=1;g<=5;g++){
-  let pool=Array.from({length:33},(_,i)=>i+1);
-  let chosen=[];
+  let pool=Array.from({length:33},(_,i)=>i+1),chosen=[];
   while(chosen.length<6){
-   let total=pool.reduce((s,
+   let total=pool.reduce((s,n)=>s+c[n]+1,0),v=Math.random()*total;
+   let k=pool.findIndex(n=>(v-=c[n]+1)<0);
+   chosen.push(pool.splice(k<0?0:k,1)[0]);
+  }
+  chosen.sort((a,b)=>a-b);
+  html+="<p>第"+g+"组 ";
+  chosen.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
+  let b=1+Math.floor(Math.random()*16);
+  html+='<span class="ball bb">'+String(b).padStart(2,"0")+"</span></p>";
+ }
+ document.getElementById("result").innerHTML=html;
+}
+try{
+ let old=JSON.parse(localStorage.getItem("ssqRecords")||"[]");
+ if(Array.isArray(old))merge(old);
+}catch(e){}
+loadData();
+</script>
+</body>
+</html>
