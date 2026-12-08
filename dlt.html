@@ -131,6 +131,7 @@ fetch("./data/dlt-draws.json?t="+Date.now(),{cache:"no-store"})
 .then(p=>{
 let a=p.data.map(x=>({code:String(x.code),r:x.red.map(Number),b:x.blue.map(Number)}));
 saveData([...a,...data]);
+$("issue").value=String(Number(p.latestIssue)+1);
 $("status").textContent="更新成功｜"+p.source+"｜"+a.length+"期";
 }).catch(e=>$("status").textContent="读取失败："+e.message+"，请先导入数据");
 }
