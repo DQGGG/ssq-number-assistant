@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>双色球智能分析助手</title>
 <style>
 *{box-sizing:border-box}
@@ -13,10 +13,10 @@ h1{text-align:center;color:#c62828;font-size:24px}
 .subtitle{text-align:center;color:#777;font-size:13px}
 .card{background:white;border-radius:13px;padding:16px;margin:14px 0;box-shadow:0 2px 9px #0000000d}
 h2{font-size:17px;margin:0 0 13px}
-textarea{width:100%;min-height:115px;border:1px solid #ddd;border-radius:8px;padding:12px;font-size:14px;line-height:1.6}
+textarea{width:100%;min-height:150px;border:1px solid #ddd;border-radius:8px;padding:12px;font-size:14px;line-height:1.6}
 button{border:0;border-radius:8px;padding:12px 15px;background:#c62828;color:white;font-size:15px;margin:6px 4px 0 0}
-button.secondary{background:#555}
-button.blue{background:#1976d2}
+.secondary{background:#555}
+.blue{background:#1976d2}
 .small{font-size:12px;color:#888;line-height:1.7}
 .result{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
 .ball{width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:white;font-weight:bold;background:#e53935}
@@ -32,10 +32,10 @@ button.blue{background:#1976d2}
 
 <div class="card">
 <h2>一、导入历史开奖数据</h2>
-<p class="small">每行一期，格式：2026120 01 05 08 12 23 31 09<br>前7个数字依次为期号、6个红球、1个蓝球。也支持不带期号的7个号码。</p>
+<p class="small">每行一期：期号 6个红球 1个蓝球。红球必须从小到大排列。</p>
 <textarea id="data" placeholder="粘贴历史开奖数据，每期一行"></textarea>
-<button onclick="importData()">导入并保存</button>
-<button class="secondary" onclick="clearData()">清空数据</button>
+<button id="importBtn">导入并保存</button>
+<button id="clearBtn" class="secondary">清空数据</button>
 <p id="importMsg" class="small">尚未导入数据</p>
 </div>
 
@@ -46,8 +46,8 @@ button.blue{background:#1976d2}
 
 <div class="card">
 <h2>三、综合分析与号码推荐</h2>
-<p class="small">综合参考热号、遗漏、上期重号、连号和区间分布。历史统计不代表未来中奖概率。</p>
-<button class="blue" onclick="recommend()">生成5组参考号码</button>
+<p class="small">参考近50期热度、遗漏和上期重号。蓝球随机生成。历史统计不能预测未来开奖结果。</p>
+<button id="recommendBtn" class="blue">生成5组参考号码</button>
 <div id="results"></div>
 </div>
 
@@ -60,91 +60,105 @@ button.blue{background:#1976d2}
 </div>
 
 <script>
+"use strict";
 let records=[];
+const el=id=>document.getElementById(id);
 
 function parseLine(line){
-  let a=line.trim().match(/\d+/g);
-  if(!a)return null;
-  if(a.length===8)a=a.slice(1);
-  if(a.length!==7)return null;
-  let n=a.map(Number);
-  let red=n.slice(0,6),blue=n[6];
-  if(red.some(x=>x<1||x>33)||blue<1||blue>16)return null;
-  if(new Set(red).size!==6)return null;
-  if(red.some((x,i)=>i>0&&x<=red[i-1]))return null;
-  return {red,blue};
+ let a=line.trim().match(/\d+/g);
+ if(!a)return null;
+ a=a.map(Number);
+ if(a.length===8)a=a.slice(1);
+ if(a.length!==7)return null;
+ let red=a.slice(0,6),blue=a[6];
+ if(red.some(n=>n<1||n>33)||blue<1||blue>16)return null;
+ if(new Set(red).size!==6)return null;
+ if(red.some((n,i)=>i>0&&n<=red[i-1]))return null;
+ return {red,blue};
 }
 
 function importData(){
- let lines=document.getElementById('data').value.split(/\n/).filter(x=>x.trim());
+ let lines=el("data").value.split(/\r?\n/).filter(x=>x.trim());
+ if(!lines.length){
+  el("importMsg").textContent="请先粘贴开奖记录。";
+  return;
+ }
  let good=[],bad=0;
  lines.forEach(line=>{
-   let r=parseLine(line);
-   if(r)good.push(r);else bad++;
+  let r=parseLine(line);
+  if(r)good.push(r);else bad++;
  });
  if(!good.length){
-   document.getElementById('importMsg').textContent='导入失败：没有找到格式正确的开奖数据。';
-   return;
+  el("importMsg").textContent="导入失败：没有找到格式正确的数据。";
+  return;
  }
  records=good;
- try{localStorage.setItem('ssqRecords',JSON.stringify(records));}catch(e){}
- document.getElementById('importMsg').textContent=
- '成功导入 '+good.length+' 期；格式错误 '+bad+' 行。数据已尝试保存在本机。';
+ let saved=false;
+ try{
+  localStorage.setItem("ssqRecords",JSON.stringify(records));
+  saved=true;
+ }catch(e){}
+ el("importMsg").textContent="成功导入 "+good.length+" 期；格式错误 "+bad+" 行。"+(saved?"已保存在本机。":"本机保存不可用。");
  updateStats();
 }
 
 function clearData(){
- if(!confirm('确定清空当前开奖记录吗？'))return;
+ if(!confirm("确定清空当前开奖记录吗？"))return;
  records=[];
- try{localStorage.removeItem('ssqRecords');}catch(e){}
- document.getElementById('data').value='';
- document.getElementById('importMsg').textContent='开奖记录已清空。';
+ try{localStorage.removeItem("ssqRecords");}catch(e){}
+ el("data").value="";
+ el("results").innerHTML="";
+ el("importMsg").textContent="开奖记录已清空。";
  updateStats();
 }
 
 function updateStats(){
  if(!records.length){
- document.getElementById('overview').textContent='请先导入开奖记录。';
- document.getElementById('frequency').textContent='暂无数据。';
- return;
+  el("overview").textContent="请先导入开奖记录。";
+  el("frequency").textContent="暂无数据。";
+  return;
  }
- document.getElementById('overview').innerHTML=
- '已导入 <b>'+records.length+'</b> 期开奖记录<br>最近一期红球：'+records[0].red.join('、')+
- '<br>最近一期蓝球：'+records[0].blue;
+ el("overview").innerHTML="已导入 <b>"+records.length+"</b> 期开奖记录<br>最近一期红球："+records[0].red.join("、")+"<br>最近一期蓝球："+records[0].blue;
  let count=Array(34).fill(0);
  records.forEach(r=>r.red.forEach(n=>count[n]++));
- let html='';
- for(let i=1;i<=33;i++){
- html+=String(i).padStart(2,'0')+'号：'+count[i]+'次　';
- if(i%3===0)html+='<br>';
+ let html="";
+ for(let n=1;n<=33;n++){
+  html+=String(n).padStart(2,"0")+"号："+count[n]+"次　";
+  if(n%3===0)html+="<br>";
  }
- document.getElementById('frequency').innerHTML=html;
+ el("frequency").innerHTML=html;
 }
 
 function recommend(){
- if(!records.length){alert('请先导入历史开奖数据！');return;}
- let recent=records.slice(0,Math.min(50,records.length));
+ if(!records.length){
+  alert("请先导入历史开奖数据！");
+  return;
+ }
+ let recent=records.slice(0,50);
  let count=Array(34).fill(0);
  recent.forEach(r=>r.red.forEach(n=>count[n]++));
  let last=records[0].red;
- let scores=[];
+ let scores=Array(34).fill(0);
  for(let n=1;n<=33;n++){
-   let miss=recent.findIndex(r=>r.red.includes(n));
-   let omission=miss<0?recent.length:miss;
-   scores[n]=count[n]*2+Math.min(omission,12)*0.25+(last.includes(n)?1.5:0);
+  let miss=recent.findIndex(r=>r.red.includes(n));
+  let omission=miss<0?recent.length:miss;
+  scores[n]=count[n]*2+Math.min(omission,12)*0.25+(last.includes(n)?1.5:0);
  }
- let out='';
- for(let g=0;g<5;g++){
-   let pool=Array.from({length:33},(_,i)=>i+1);
-   let chosen=[];
-   while(chosen.length<6){
-     let total=pool.reduce((s,n)=>s+Math.max(.2,scores[n]),0);
-     let pick=Math.random()*total;
-     let index=pool.findIndex(n=>(pick-=Math.max(.2,scores[n]))<0);
-     if(index<0)index=0;
-     chosen.push(pool.splice(index,1)[0]);
-   }
-   chosen.sort((a,b)=>a-b);
-   let blue=Math.floor(Math.random()*16)+1;
-   out+='<div class="line"><b>第'+(g+1)+'组</b><div class="result">';
-   chosen.forEach(n=>out+='<span cl
+ let html="";
+ for(let g=1;g<=5;g++){
+  let pool=Array.from({length:33},(_,i)=>i+1);
+  let chosen=[];
+  while(chosen.length<6){
+   let total=pool.reduce((s,n)=>s+Math.max(.2,scores[n]),0);
+   let pick=Math.random()*total;
+   let index=pool.findIndex(n=>(pick-=Math.max(.2,scores[n]))<0);
+   if(index<0)index=0;
+   chosen.push(pool.splice(index,1)[0]);
+  }
+  chosen.sort((a,b)=>a-b);
+  let blue=Math.floor(Math.random()*16)+1;
+  html+='<div class="line"><b>第'+g+'组</b><div class="result">';
+  chosen.forEach(n=>{
+   html+='<span class="ball">'+String(n).padStart(2,"0")+'</span>';
+  });
+  html+='<span class="ball bl
