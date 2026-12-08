@@ -1,117 +1,138 @@
-
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>双色球综合助手</title>
+<title>双色球助手</title>
 <style>
 body{font:15px Arial;background:#f3f5f9;padding:12px;color:#222}
-main{max-width:600px;margin:auto}
-section{background:white;padding:14px;margin:12px 0;border-radius:12px}
-h2{color:#c62828;text-align:center}
-button{background:#c62828;color:white;border:0;padding:11px;margin:4px;border-radius:7px}
-textarea{width:100%;height:85px;box-sizing:border-box}
-.ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:8px;margin:3px}
-.blue{background:#1976d2}
-small{color:#555}
+main{max-width:620px;margin:auto}section{background:white;padding:14px;margin:12px 0;border-radius:12px}
+h2{color:#c62828;text-align:center}button{background:#c62828;color:white;border:0;padding:10px;margin:4px;border-radius:7px}
+input,textarea{padding:8px;max-width:100%;box-sizing:border-box}textarea{width:100%;height:65px}
+.ball{display:inline-block;background:#e53935;color:white;border-radius:50%;padding:7px;margin:2px}.blue{background:#1976d2}
+small{color:#555}.item{border-bottom:1px solid #ddd;padding:9px 0}
 </style>
 <main>
-<h2>双色球综合分析助手</h2>
+<h2>双色球智能助手</h2>
 <section>
-<b>自动数据</b><p id="status">正在读取……</p>
-<textarea id="input" placeholder="每期一行：期号 6红球 1蓝球"></textarea>
-<button onclick="imp()">导入数据</button>
-<button onclick="load()">立即刷新</button>
+<b>自动开奖数据</b><p id="status">正在读取……</p>
+<textarea id="input" placeholder="手动导入：期号 6红球 1蓝球，每期一行"></textarea>
+<button onclick="imp()">导入</button><button onclick="load()">立即刷新</button>
 </section>
 <section>
-<b>历史数据</b><p id="info"></p>
-<b>红球近50期热号、冷号</b><p id="red"></p>
-<b>红球遗漏</b><p id="miss"></p>
-<b>最近一期重号、连号</b><p id="repeat"></p>
-<b>蓝球近50期热号、冷号</b><p id="blue"></p>
-<b>蓝球遗漏</b><p id="bm"></p>
+<b>近50期分析</b><p id="stats"></p><p id="blueStats"></p>
+<b>最近一期开奖号码</b><p id="latest"></p>
 </section>
 <section>
-<b>综合评分推荐</b>
-<p>综合参考热度、遗漏、重号、连号和蓝球统计。</p>
-<button onclick="make()">生成5组号码</button>
-<div id="out"></div>
+<b>生成推荐号码</b><p>目标开奖期号：<input id="issue" placeholder="例如2026141"></p>
+<button onclick="make()">生成并保存5组</button>
+<p id="out"></p>
+</section>
+<section>
+<b>购买记录与开奖核对</b>
+<p>勾选已购买的号码，再填写实际购买金额。默认每注2元。</p>
+<p id="records"></p>
+</section>
+<section>
+<b>累计统计</b><p id="total"></p>
 </section>
 </main>
 <script>
-let data=[],rc=[],bc=[],rm=[],bm=[];
-const $=id=>document.getElementById(id);
-function ok(x){return x.r?.length===6&&x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16}
-function save(a){
- let m=new Map();
- a.forEach(x=>{if(ok(x))m.set(x.code||x.r.join("-")+x.b,x)});
+let data=[],tickets=[];
+const $=x=>document.getElementById(x);
+function valid(x){return x.r?.length===6&&x.r.every(n=>Number.isInteger(n)&&n>=1&&n<=33)&&new Set(x.r).size===6&&Number.isInteger(x.b)&&x.b>=1&&x.b<=16}
+function saveData(a){
+ let m=new Map();a.forEach(x=>{if(valid(x))m.set(x.code||x.r.join("-")+x.b,x)});
  data=[...m.values()].sort((a,b)=>b.code.localeCompare(a.code));
- try{localStorage.setItem("ssq2",JSON.stringify(data))}catch(e){}
+ try{localStorage.setItem("ssqData",JSON.stringify(data))}catch(e){}
  show();
 }
+function loadTickets(){
+ try{tickets=JSON.parse(localStorage.getItem("ssqTickets")||"[]");if(!Array.isArray(tickets))tickets=[]}catch(e){tickets=[]}
+ render();
+}
+function persist(){try{localStorage.setItem("ssqTickets",JSON.stringify(tickets))}catch(e){alert("本地存储空间不足")}}
 function show(){
  let a=data.slice(0,50),r=Array(34).fill(0),b=Array(17).fill(0);
- rm=Array(34).fill(50);bm=Array(17).fill(50);
- a.forEach((x,i)=>{x.r.forEach(n=>{r[n]++;if(rm[n]===50)rm[n]=i});b[x.b]++;if(bm[x.b]===50)bm[x.b]=i});
- rc=r;bc=b;
- let sort=(v)=>Array.from({length:v.length-1},(_,i)=>i+1);
- $("info").textContent="共"+data.length+"期，最近一期："+(data[0]?.code||"无");
- $("red").textContent="热号："+sort(r).sort((x,y)=>r[y]-r[x]).slice(0,8).join("、")+"；冷号："+sort(r).sort((x,y)=>r[x]-r[y]).slice(0,8).join("、");
- $("miss").textContent=sort(r).map(n=>n+":"+rm[n]).join("  ");
- $("blue").textContent="热号："+sort(b).sort((x,y)=>b[y]-b[x]).slice(0,5).join("、")+"；冷号："+sort(b).sort((x,y)=>b[x]-b[y]).slice(0,5).join("、");
- $("bm").textContent=sort(b).map(n=>n+":"+bm[n]).join("  ");
- let last=data[0]?.r||[],prev=data[1]?.r||[];
- $("repeat").textContent="重号："+(last.filter(n=>prev.includes(n)).join("、")||"无")+"；连号："+(last.filter((n,i)=>i&&n===last[i-1]+1).join("、")||"无");
+ a.forEach(x=>{x.r.forEach(n=>r[n]++);b[x.b]++});
+ let sort=v=>Array.from({length:v.length-1},(_,i)=>i+1);
+ $("stats").textContent="红球热号："+sort(r).sort((x,y)=>r[y]-r[x]).slice(0,8).join("、")+"；冷号："+sort(r).sort((x,y)=>r[x]-r[y]).slice(0,8).join("、");
+ $("blueStats").textContent="蓝球热号："+sort(b).sort((x,y)=>b[y]-b[x]).slice(0,5).join("、")+"；冷号："+sort(b).sort((x,y)=>b[x]-b[y]).slice(0,5).join("、");
+ let x=data[0];$("latest").textContent=x?x.code+"期："+x.r.join("、")+" + 蓝球 "+x.b:"暂无开奖";
 }
 async function load(){
- $("status").textContent="正在联网读取……";
+ $("status").textContent="正在读取……";
  try{
- let r=await fetch("./data/draws.json?t="+Date.now(),{cache:"no-store"});
- if(!r.ok)throw Error("网络错误");
- let p=await r.json();
- if(!Array.isArray(p.data))throw Error("数据格式错误");
- let a=p.data.map(x=>({code:String(x.code||""),r:(x.red||[]).map(Number),b:Number(x.blue)})).filter(ok);
- if(!a.length)throw Error("没有有效数据");
- save([...a,...data]);
+ let q=await fetch("./data/draws.json?t="+Date.now(),{cache:"no-store"});
+ if(!q.ok)throw Error("网络错误");
+ let p=await q.json(),a=p.data.map(x=>({code:String(x.code),r:x.red.map(Number),b:Number(x.blue)})).filter(valid);
+ if(!a.length)throw Error("数据为空");
+ saveData([...a,...data]);
  $("status").textContent="更新成功｜"+p.source+"｜"+a.length+"期｜"+p.updatedAt;
+ render();
  }catch(e){$("status").textContent="读取失败："+e.message}
 }
 function imp(){
- let a=[];
- $("input").value.split(/\n/).forEach(line=>{
- let n=(line.match(/\d+/g)||[]).map(Number);
- if(n.length===8)n.shift();
- if(n.length===7)a.push({code:"",r:n.slice(0,6),b:n[6]});
- });
- let g=a.filter(ok);
- if(!g.length){alert("格式不正确");return}
- save([...g,...data]);alert("导入成功："+g.length+"期");
+ let a=$("input").value.split(/\n/).map(line=>{
+ let n=(line.match(/\d+/g)||[]).map(Number);if(n.length===8)n.shift();
+ return n.length===7?{code:String(n[0]),r:n.slice(1,7),b:n[7]}:null;
+ }).filter(Boolean);
+ if(!a.length){alert("格式不正确");return}saveData([...a,...data]);alert("导入完成");
 }
 function make(){
- if(!data.length){alert("请先读取数据");return}
- let out="";
- for(let g=1;g<=5;g++){
- let pool=Array.from({length:33},(_,i)=>i+1),pick=[];
- while(pick.length<6){
- let w=pool.map(n=>1+rc[n]*.7+Math.min(rm[n],15)*.25);
+ if(!data.length){alert("请先读取开奖数据");return}
+ let cnt=Array(34).fill(0),omit=Array(34).fill(50);
+ data.slice(0,50).forEach((x,i)=>x.r.forEach(n=>{cnt[n]++;if(omit[n]===50)omit[n]=i}));
+ let issue=$("issue").value.trim(),batch=Date.now();
+ for(let g=0;g<5;g++){
+ let pool=Array.from({length:33},(_,i)=>i+1),r=[];
+ while(r.length<6){
+ let w=pool.map(n=>1+cnt[n]+Math.min(omit[n],15)*.2);
  let v=Math.random()*w.reduce((a,b)=>a+b,0),k=0;
  while(k<w.length-1&&v>=w[k])v-=w[k++];
- pick.push(pool.splice(k,1)[0]);
+ r.push(pool.splice(k,1)[0]);
  }
- pick.sort((a,b)=>a-b);
- let b=1+Math.floor(Math.random()*16);
- let score=pick.reduce((s,n)=>s+rc[n]+Math.min(rm[n],15),0)+bc[b]*2+Math.min(bm[b],15);
- let hot=pick.filter(n=>rc[n]>=4).length;
- let chain=pick.some((n,i)=>i&&n===pick[i-1]+1);
- let rep=pick.filter(n=>data[0].r.includes(n)).length;
- out+="<p>第"+g+"组 ";
- pick.forEach(n=>out+='<span class="ball">'+String(n).padStart(2,"0")+"</span>");
- out+='<span class="ball blue">'+String(b).padStart(2,"0")+"</span></p>";
- out+="<small>综合参考分："+score+"｜红球热号："+hot+"个｜重号："+rep+"个｜连号："+(chain?"有":"无")+"｜蓝球出现："+bc[b]+"次，遗漏："+bm[b]+"期</small><hr>";
+ r.sort((a,b)=>a-b);
+ tickets.unshift({id:batch+g,issue,r,b:1+Math.floor(Math.random()*16),bought:false,cost:2,created:new Date().toLocaleString()});
  }
- $("out").innerHTML=out;
+ persist();render();
 }
-try{let old=JSON.parse(localStorage.getItem("ssq2")||"[]");if(Array.isArray(old))save(old)}catch(e){}
-load();
+function prize(r,b,x){
+ let n=r.filter(v=>x.r.includes(v)).length,blue=b===x.b;
+ if(n===6&&blue)return 1;
+ if(n===6)return 2;
+ if(n===5&&blue)return 3;
+ if(n===5||n===4&&blue)return 4;
+ if(n===4||n===3&&blue)return 5;
+ if(blue)return 6;
+ return 0;
+}
+function reward(level){
+ return ({3:3000,4:200,5:10,6:5})[level]||0;
+}
+function render(){
+ let html="",spent=0,won=0;
+ tickets.forEach((t,i)=>{
+ let draw=data.find(x=>x.code===t.issue);
+ let level=draw?prize(t.r,t.b,draw):null,amount=level?reward(level):0;
+ if(level===1||level===2)amount=0;
+ if(t.bought){spent+=Number(t.cost)||0;won+=amount}
+ html+='<div class="item"><b>'+t.issue+'期｜'+t.created+'</b><p>';
+ t.r.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+'</span>');
+ html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'<
+  
+</span></p>';
+ html+='<label><input type="checkbox" '+(t.bought?'checked':'')+' onchange="toggle('+i+',this.checked)"> 已购买</label> ';
+ html+='金额：<input type="number" min="0" step="2" value="'+t.cost+'" style="width:65px" onchange="cost('+i+',this.value)">元';
+ if(draw)html+='<p>开奖：'+draw.r.join("、")+' + '+draw.b+'｜红球命中'+t.r.filter(n=>draw.r.includes(n)).length+'个，蓝球'+(t.b===draw.b?'命中':'未中')+'</p>';
+ if(level!==null)html+='<b>'+(level?'中'+level+'等奖':'未中奖')+'｜奖金：'+(level===1||level===2?'请查官方当期公告':amount+'元')+'</b>';
+ else html+='<small>等待对应期号开奖；请填写正确目标期号</small>';
+ html+='</div>';
+ });
+ $("records").innerHTML=html||"暂无记录";
+ $("total").textContent="已购买金额："+spent+"元｜已确认固定奖金："+won+"元。一等奖、二等奖金额需按官方公告补录。";
+}
+function toggle(i,v){tickets[i].bought=v;persist();render()}
+function cost(i,v){tickets[i].cost=Math.max(0,Number(v)||0);persist();render()}
+loadTickets();load();
 </script>
 </html>
