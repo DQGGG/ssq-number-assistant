@@ -118,9 +118,7 @@ function render(){
  if(t.bought){spent+=Number(t.cost)||0;won+=amount}
  html+='<div class="item"><b>'+t.issue+'期｜'+t.created+'</b><p>';
  t.r.forEach(n=>html+='<span class="ball">'+String(n).padStart(2,"0")+'</span>');
- html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'<
-  
-</span></p>';
+ html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'</span></p>';
  html+='<label><input type="checkbox" '+(t.bought?'checked':'')+' onchange="toggle('+i+',this.checked)"> 已购买</label> ';
  html+='金额：<input type="number" min="0" step="2" value="'+t.cost+'" style="width:65px" onchange="cost('+i+',this.value)">元';
  if(draw)html+='<p>开奖：'+draw.r.join("、")+' + '+draw.b+'｜红球命中'+t.r.filter(n=>draw.r.includes(n)).length+'个，蓝球'+(t.b===draw.b?'命中':'未中')+'</p>';
