@@ -27,11 +27,12 @@ let tickets=[],data=[];
 try{tickets=JSON.parse(localStorage.getItem("ssqTickets")||"[]")}catch(e){}
 try{data=JSON.parse(localStorage.getItem("ssqData")||"[]")}catch(e){}
 let html="";
-tickets.slice(5).forEach(t=>{
+tickets.slice(5).forEach((t,i)=>{
  let d=data.find(x=>x.code===t.issue);
  let n=d?t.r.filter(v=>d.r.includes(v)).length:0;
  let b=d&&t.b===d.b;
  html+='<div class="item"><b>'+(t.issue||"未填写期号")+'期｜'+(t.created||"")+'</b><p>';
+ html+='<button onclick="removeTicket('+ (i+5) +')">删除这组</button>';
  t.r.forEach(v=>html+='<span class="ball">'+String(v).padStart(2,"0")+'</span>');
  html+='<span class="ball blue">'+String(t.b).padStart(2,"0")+'</span></p>';
  html+='<p>'+(t.bought?"已购买":"未购买")+'｜金额：'+(t.cost||2)+'元</p>';
@@ -40,5 +41,11 @@ tickets.slice(5).forEach(t=>{
 });
 document.getElementById("records").innerHTML=html||"暂无历史记录";
 document.getElementById("status").textContent="共 "+Math.max(0,tickets.length-5)+" 组历史号码";
+ function removeTicket(i){
+ if(!confirm("确定删除这组历史号码吗？"))return;
+ tickets.splice(i,1);
+ localStorage.setItem("ssqTickets",JSON.stringify(tickets));
+ location.reload();
+ }
 </script>
 </html>
