@@ -21,7 +21,8 @@ jobs:
           python-version: "3.x"
 
       - name: 获取大乐透开奖数据
-        run: |          python - <<'PY'
+        run: |         
+        python - <<'PY'
           import json
           import urllib.request
           import urllib.parse
