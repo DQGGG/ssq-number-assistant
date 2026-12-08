@@ -178,7 +178,6 @@ jobs:
                   else super.onBackPressed();
                       }
               }
-          }
           EOF
       - name: Prepare signing key
         env:
