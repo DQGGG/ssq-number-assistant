@@ -220,7 +220,7 @@ jobs:
                   record = valid_record(
                       issue, item.get("lotteryDrawTime", ""), nums, item.get("poolBalanceAfterdraw")
                   )
-  if record:
+                  if record:
                       records.append(record)
                                 
               if not records:
