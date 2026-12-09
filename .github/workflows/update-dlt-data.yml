@@ -34,6 +34,8 @@ jobs:
               print("包含一等奖奖金：", "5,873,254" in html)
               pos = html.find("26140期")
               print("第26140期页面内容：", html[pos:pos+6000])
+              pool_pos = html.find("奖池")
+              print("奖池字段附近内容：", html[pool_pos-200:pool_pos+500] if pool_pos >= 0 else "页面未找到奖池")
           PY
       - name: 获取大乐透开奖数据
         run: |
