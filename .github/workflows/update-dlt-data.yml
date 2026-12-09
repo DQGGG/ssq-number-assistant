@@ -220,11 +220,9 @@ jobs:
                   record = valid_record(
                       issue, item.get("lotteryDrawTime", ""), nums, item.get("poolBalanceAfterdraw")
                   )
-                  if record:
+                                   if record:
                       records.append(record)
-                                           prize_data = get_prizes(issue)
-                     record["prizes"] = prize_data["prizes"]
-                     record["totalPrize"] = prize_data["totalPrize"]
+                                
               if not records:
                   raise RuntimeError("官方接口没有有效数据")
               source = "中国体育彩票官方接口"
