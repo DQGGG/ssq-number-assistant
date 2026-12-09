@@ -245,7 +245,7 @@ jobs:
                       item.get("date", ""),
                       nums
                   )
-                      if record:
+                  if record:
                       records.append(record)
 
               source = "500彩票网备用数据源"
