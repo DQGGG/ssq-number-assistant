@@ -146,6 +146,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "开奖数据没有变化"
           else
-            git commit -m "Update SSQ draw data"
+                        git commit -m "Update SSQ draw data"
+            git pull --rebase origin main
             git push
           fi
