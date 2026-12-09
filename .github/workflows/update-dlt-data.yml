@@ -1,4 +1,7 @@
 name: 大乐透开奖数据自动更新
+concurrency:
+  group: lottery-data-update
+  cancel-in-progress: false
 
 on:
   workflow_dispatch:
