@@ -101,7 +101,7 @@ jobs:
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
 
-                    def get_prizes(issue):
+          def get_prizes(issue):
               from html.parser import HTMLParser
 
               class Parser(HTMLParser):
@@ -110,6 +110,7 @@ jobs:
                       self.active = False
                       self.depth = 0
                       self.table = False
+                      self.in_td = False
                       self.row = []
                       self.rows = []
                       self.cell = ""
@@ -127,16 +128,17 @@ jobs:
                       elif self.active and self.table and tag == "tr":
                           self.row = []
                       elif self.active and self.table and tag == "td":
+                          self.in_td = True
                           self.cell = ""
 
                   def handle_data(self, data):
-                      if self.active and self.table:
+                      if self.in_td:
                           self.cell += data
 
                   def handle_endtag(self, tag):
-                      if tag == "td" and self.active and self.table:
+                      if tag == "td" and self.in_td:
                           self.row.append(self.cell.strip())
-                          self.cell = ""
+                          self.in_td = False
                       elif tag == "tr" and self.active and self.table:
                           if self.row:
                               self.rows.append(self.row)
@@ -146,7 +148,8 @@ jobs:
                           self.depth -= 1
                           if self.depth == 0:
                               self.active = False
-                        url = "https://caipiao.eastmoney.com/Result/Category/dlt?id=" + str(issue) + "&type=dlt"
+
+              url = "https://caipiao.eastmoney.com/Result/Category/dlt?id=" + str(issue) + "&type=dlt"
               req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
               with urllib.request.urlopen(req, timeout=20) as r:
                   html = r.read().decode("utf-8", "ignore")
@@ -156,24 +159,24 @@ jobs:
 
               prizes = {}
               total_prize = None
+              names = ["一等奖", "一等奖追加", "二等奖", "二等奖追加",
+                       "三等奖", "四等奖", "五等奖", "六等奖", "七等奖"]
 
               for row in parser.rows:
-                      if len(row) >= 2 and row[0] == "本期总奖金额":
+                  if len(row) >= 2 and row[0] == "本期总奖金额":
                       total_prize = int(re.sub(r"\D", "", row[1]) or 0)
-                  elif len(row) >= 3:
+                  elif len(row) >= 3 and row[0] in names:
                       prizes[row[0]] = {
                           "count": int(re.sub(r"\D", "", row[1]) or 0),
                           "amount": int(re.sub(r"\D", "", row[2]) or 0),
                           "condition": row[3] if len(row) >= 4 else ""
                       }
 
-              if not prizes:
-                  raise RuntimeError("未能获取第" + str(issue) + "期奖级数据")
+              if len(prizes) != 9:
+                  raise RuntimeError("第" + str(issue) + "期奖级数据不完整")
 
-              return {
-                  "prizes": prizes,
-                  "totalPrize": total_prize
-              }
+              return {"prizes": prizes, "totalPrize": total_prize}
+
           def valid_record(issue, date, numbers, pool=None):
               if len(numbers) != 7:
                   return None
@@ -191,7 +194,8 @@ jobs:
                   "blue": back,
                   "pool": pool
               }
-                   test_prize = get_prizes("26140")
+
+          test_prize = get_prizes("26140")
           print("26140期奖级数据测试：", test_prize)
           print("26140期总奖金额：", test_prize["totalPrize"])
           records = []
