@@ -36,7 +36,7 @@ jobs:
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
 
-                    def valid_record(issue, date, numbers, pool=None):
+          def valid_record(issue, date, numbers, pool=None):
               if len(numbers) != 7:
                   return None
               front, back = numbers[:5], numbers[5:]
