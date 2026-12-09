@@ -66,8 +66,8 @@ jobs:
                   applicationId = "com.dqggg.lotteryassistant"
                   minSdk = 23
                   targetSdk = 34
-                  versionCode = 4
-                  versionName = "1.3"
+                  versionCode = 5
+                  versionName = "2.0"
               }
               signingConfigs {
                   create("release") {
@@ -90,7 +90,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
               <application
-                  android:label="双色球大乐透助手"
+                  android:label="彩票助手 2.0"
                   android:icon="@drawable/ic_launcher"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar"
                   android:usesCleartextTraffic="false">
@@ -124,8 +124,8 @@ jobs:
 
           public class MainActivity extends Activity {
               WebView web;
-              String home = "https://dqggg.github.io/ssq-number-assistant/";
-              String dlt = "https://dqggg.github.io/ssq-number-assistant/dlt.html";
+              String home = "https://dqggg.github.io/lottery-assistant-v2-preview/v2-preview.html";
+              String dlt = "https://dqggg.github.io/lottery-assistant-v2-preview/v2-preview.html";
 
               public void onCreate(Bundle b) {
                   super.onCreate(b);
@@ -276,6 +276,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3
-          name: Lottery Assistant v1.3
+          tag_name: v2.0
+          name: Lottery Assistant v2.0
           files: app/build/outputs/apk/release/app-release.apk
