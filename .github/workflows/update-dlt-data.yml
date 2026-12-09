@@ -32,6 +32,8 @@ jobs:
               print("页面长度：", len(html))
               print("包含期号26140：", "26140" in html)
               print("包含一等奖奖金：", "5,873,254" in html)
+              pos = html.find("26140期")
+              print("第26140期页面内容：", html[pos:pos+2500])
           PY
       - name: 获取大乐透开奖数据
         run: |
