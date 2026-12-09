@@ -1,5 +1,8 @@
 
 name: 双色球开奖数据自动更新
+concurrency:
+  group: lottery-data-update
+  cancel-in-progress: false
 
 on:
   workflow_dispatch:
