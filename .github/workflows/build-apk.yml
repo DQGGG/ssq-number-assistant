@@ -133,35 +133,19 @@ jobs:
                   LinearLayout root = new LinearLayout(this);
                   root.setOrientation(LinearLayout.VERTICAL);
 
-                  LinearLayout bar = new LinearLayout(this);
-                  bar.setPadding(6,6,6,6);
+                  
 
 
-                  Button ssq = new Button(this);
-                  ssq.setText("双色球");
-                  ssq.setAllCaps(false);
-                  ssq.setTextColor(Color.WHITE);
-                  android.graphics.drawable.GradientDrawable ssqBg = new android.graphics.drawable.GradientDrawable();
-                  ssqBg.setColor(Color.rgb(198,40,40));
-                  ssqBg.setCornerRadius(24);
-                  ssq.setBackground(ssqBg);
-                  ssq.setOnClickListener(v -> web.loadUrl(home));
-
-                  Button lottery = new Button(this);
-                  lottery.setText("大乐透");
-                  lottery.setAllCaps(false);
-                  lottery.setTextColor(Color.WHITE);
-                  android.graphics.drawable.GradientDrawable lotteryBg = new android.graphics.drawable.GradientDrawable();
-                  lotteryBg.setColor(Color.rgb(25,118,210));
-                  lotteryBg.setCornerRadius(24);
-                  lottery.setBackground(lotteryBg);
-                  lottery.setOnClickListener(v -> web.loadUrl(dlt));
-
-                  bar.addView(ssq,new LinearLayout.LayoutParams(0,-2,1));
-                  bar.addView(lottery,new LinearLayout.LayoutParams(0,-2,1));
+                  
 
 
                   web = new WebView(this);
+                  web.addJavascriptInterface(new Object() {
+                  @JavascriptInterface
+                  public void checkUpdate() {
+                  MainActivity.this.runOnUiThread(() -> MainActivity.this.checkUpdate());
+              }
+          }, "Android");
                   WebSettings s = web.getSettings();
                   s.setJavaScriptEnabled(true);
                   s.setDomStorageEnabled(true);
@@ -179,19 +163,10 @@ jobs:
                   web.setWebChromeClient(new WebChromeClient());
 
 
-                  Button updateBtn = new Button(this);
-                  updateBtn.setText("检查更新");
-                  updateBtn.setAllCaps(false);
-                  updateBtn.setTextColor(Color.WHITE);
-                  android.graphics.drawable.GradientDrawable updateBg = new android.graphics.drawable.GradientDrawable();
-                  updateBg.setColor(Color.rgb(70,70,70));
-                  updateBg.setCornerRadius(24);
-                  updateBtn.setBackground(updateBg);
-                  updateBtn.setOnClickListener(v -> checkUpdate());
-                  bar.addView(updateBtn,new LinearLayout.LayoutParams(0,-2,1));
+                  
 
                   root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-                  root.addView(bar,new LinearLayout.LayoutParams(-1,-2));
+                  
                   setContentView(root);
                   web.loadUrl(home);
               }
