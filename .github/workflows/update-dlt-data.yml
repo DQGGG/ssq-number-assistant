@@ -36,7 +36,7 @@ jobs:
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
 
-          def valid_record(issue, date, numbers):
+                    def valid_record(issue, date, numbers, pool=None):
               if len(numbers) != 7:
                   return None
               front, back = numbers[:5], numbers[5:]
@@ -50,7 +50,8 @@ jobs:
                   "code": str(issue),
                   "date": str(date),
                   "red": front,
-                  "blue": back
+                  "blue": back,
+                  "pool": pool
               }
           records = []
           source = ""
@@ -63,6 +64,7 @@ jobs:
               )
               payload = get_json(url)
               items = payload.get("value", {}).get("list", [])
+              print("官方奖池字段测试：", items[0].get("poolBalanceAfterdraw") if items else "暂无数据")
 
               for item in items:
                   issue = str(item.get("lotteryDrawNum", ""))
@@ -71,7 +73,7 @@ jobs:
                   result = item.get("lotteryDrawResult", "")
                   nums = [int(x) for x in re.findall(r"\d+", str(result))]
                   record = valid_record(
-                      issue, item.get("lotteryDrawTime", ""), nums
+                      issue, item.get("lotteryDrawTime", ""), nums, item.get("poolBalanceAfterdraw")
                   )
                   if record:
                       records.append(record)
