@@ -174,7 +174,7 @@ jobs:
           private void checkUpdate() {
               new Thread(() -> {
                   try {
-            URL url = new URL("https://api.github.com/repos/DQGGG/ssq-number-assistant/releases/latest");
+            URL url = new URL("https://api.github.com/repos/DQGGG/lottery-assistant-v3/releases/latest");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
