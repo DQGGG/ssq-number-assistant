@@ -66,8 +66,8 @@ jobs:
                   applicationId = "com.dqggg.lotteryassistant"
                   minSdk = 23
                   targetSdk = 34
-                  versionCode = 300
-                  versionName = "3.0"
+                  versionCode = 301
+                  versionName = "3.0.1"
               }
               signingConfigs {
                   create("release") {
@@ -174,7 +174,7 @@ jobs:
           private void checkUpdate() {
               new Thread(() -> {
                   try {
-            URL url = new URL("https://api.github.com/repos/DQGGG/ssq-number-assistant/releases/latest");
+            URL url = new URL("https://api.github.com/repos/DQGGG/lottery-assistant-v3/releases/latest");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(10000);
@@ -251,6 +251,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.0
-          name: Lottery Assistant v3.0
+          tag_name: v3.0.1
+          name: Lottery Assistant v3.0.1
           files: app/build/outputs/apk/release/app-release.apk
